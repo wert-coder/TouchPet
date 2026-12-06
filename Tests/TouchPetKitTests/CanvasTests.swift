@@ -86,6 +86,15 @@ struct CanvasTests {
         #expect(scaled.alpha(atX: 4, y: 0) == 0)
     }
 
+    @Test("erasing punches a transparent hole")
+    func erasePixel() {
+        var canvas = Canvas(width: 4, height: 4, color: paper)
+        canvas.erasePixel(2, 2)
+        #expect(canvas.alpha(atX: 2, y: 2) == 0)
+        #expect(canvas.color(atX: 1, y: 2) == paper)
+        #expect(canvas.color(atX: 2, y: 1) == paper)
+    }
+
     @Test("PNG export produces data")
     func pngExport() {
         var canvas = Canvas(width: 8, height: 4, color: paper)

@@ -64,6 +64,18 @@ public struct Canvas: Equatable, Sendable {
         pixels[offset + 3] = alpha
     }
 
+    /// Removes a pixel, leaving a transparent hole. Used to break up blossom
+    /// clusters so the canopy keeps glimpses of sky instead of reading as a
+    /// solid cloud.
+    public mutating func erasePixel(_ x: Int, _ y: Int) {
+        guard contains(x: x, y: y) else { return }
+        let offset = (y * width + x) * 4
+        pixels[offset] = 0
+        pixels[offset + 1] = 0
+        pixels[offset + 2] = 0
+        pixels[offset + 3] = 0
+    }
+
     /// Mixes `color` into the existing pixel. `amount` is clamped to `0...1`.
     public mutating func blendPixel(_ x: Int, _ y: Int, color: RGB, amount: Double) {
         guard contains(x: x, y: y), let base = self.color(atX: x, y: y) else { return }

@@ -458,15 +458,22 @@ public enum WorldRenderer {
 
     // MARK: - Cherry tree
 
+    /// The tree is drawn into its own canvas so it can sway without moving the
+    /// meadow. The trunk sits at `treeTrunkX`; the canopy reaches much further
+    /// left than right, like a cherry tree leaning out of the wind.
+    private static let treeCanvasWidth = 92
+    private static let treeCanvasHeight = 25
+    private static let treeTrunkX = 64
+
     private static func drawCherryTreeBase(
         _ canvas: inout Canvas,
         palette: Palette,
         width: Int
     ) {
         let x = treeX(for: width)
-        let shadow = palette.ground.mixed(with: .black, amount: 0.26)
+        let shadow = palette.ground.mixed(with: .black, amount: 0.28)
         canvas.fillEllipse(
-            in: PixelRect(x: x - 18, y: groundTop, width: 36, height: 3),
+            in: PixelRect(x: x - 22, y: groundTop, width: 44, height: 3),
             color: shadow
         )
 
@@ -474,7 +481,7 @@ public enum WorldRenderer {
         for petal in Environment.fallenPetals {
             let px = x + petal.dx
             let py = groundTop + petal.dy
-            canvas.blendPixel(px, py, color: tones[petal.tone], amount: 0.85)
+            canvas.blendPixel(px, py, color: tones[petal.tone], amount: 0.88)
             if petal.wide {
                 canvas.blendPixel(px + 1, py, color: tones[(petal.tone + 1) % tones.count], amount: 0.55)
             }
@@ -488,73 +495,161 @@ public enum WorldRenderer {
         width: Int
     ) {
         let x = treeX(for: width)
-        let sway = Int((wind(at: time) * 1.6).rounded())
+        let sway = Int((wind(at: time) * 2.2).rounded())
         let night = palette.nightness
 
-        var tree = Canvas(width: 58, height: 26)
+        var tree = Canvas(width: treeCanvasWidth, height: treeCanvasHeight)
         let bark = RGB(hex: 0x6B4A3B).mixed(with: .black, amount: 0.10 + night * 0.45)
-        let barkLight = RGB(hex: 0x8A6350).mixed(with: .black, amount: 0.08 + night * 0.45)
-        let blossomShadow = RGB(hex: 0xD97C9B).mixed(with: palette.skyMid, amount: night * 0.50)
-        let blossom = RGB(hex: 0xF2A0B8).mixed(with: palette.skyMid, amount: night * 0.50)
-        let blossomLight = RGB(hex: 0xFFC9D8).mixed(with: palette.skyMid, amount: night * 0.48)
-        let blossomHighlight = RGB(hex: 0xFFE6EE).mixed(with: palette.skyMid, amount: night * 0.45)
-        let blossomDeep = RGB(hex: 0xB85C7D).mixed(with: palette.skyMid, amount: night * 0.45)
+        let barkLight = RGB(hex: 0x936C56).mixed(with: .black, amount: 0.08 + night * 0.45)
+        let barkDark = RGB(hex: 0x493029).mixed(with: .black, amount: 0.06 + night * 0.45)
+        let mix = palette.skyMid
+        let blossomDeep = RGB(hex: 0xB85C7D).mixed(with: mix, amount: night * 0.52)
+        let blossomShadow = RGB(hex: 0xD97C9B).mixed(with: mix, amount: night * 0.52)
+        let blossom = RGB(hex: 0xF2A0B8).mixed(with: mix, amount: night * 0.50)
+        let blossomLight = RGB(hex: 0xFFC9D8).mixed(with: mix, amount: night * 0.48)
+        let blossomHighlight = RGB(hex: 0xFFE6EE).mixed(with: mix, amount: 0.20 + night * 0.40)
 
-        // Trunk and roots.
-        tree.fill(PixelRect(x: 28, y: 16, width: 4, height: 9), color: bark)
-        tree.fill(PixelRect(x: 29, y: 14, width: 3, height: 3), color: bark)
-        tree.fill(PixelRect(x: 29, y: 17, width: 1, height: 5), color: barkLight)
-        tree.fill(PixelRect(x: 25, y: 23, width: 3, height: 1), color: bark)
-        tree.fill(PixelRect(x: 32, y: 23, width: 3, height: 1), color: bark)
-        tree.fill(PixelRect(x: 27, y: 24, width: 8, height: 1), color: bark)
+        // A slim, slightly leaning trunk with a root flare.
+        tree.fill(PixelRect(x: 58, y: 23, width: 3, height: 1), color: bark)
+        tree.fill(PixelRect(x: 69, y: 23, width: 3, height: 1), color: bark)
+        tree.fill(PixelRect(x: 60, y: 22, width: 10, height: 2), color: bark)
+        tree.fill(PixelRect(x: 61, y: 19, width: 7, height: 4), color: bark)
+        tree.fill(PixelRect(x: 62, y: 14, width: 5, height: 6), color: bark)
+        tree.fill(PixelRect(x: 63, y: 15, width: 1, height: 6), color: barkLight)
+        tree.setPixel(65, 20, color: barkDark)
+        tree.setPixel(64, 22, color: barkDark)
+        tree.setPixel(62, 17, color: barkDark)
 
-        // Branches lean into the breeze and break the canopy silhouette.
-        tree.drawLine(fromX: 29, fromY: 16, toX: 16 + sway, toY: 12, thickness: 2, color: bark)
-        tree.drawLine(fromX: 30, fromY: 15, toX: 43 + sway, toY: 10, thickness: 2, color: bark)
-        tree.drawLine(fromX: 29, fromY: 17, toX: 23 + sway, toY: 15, thickness: 1, color: bark)
-        tree.drawLine(fromX: 30, fromY: 16, toX: 37 + sway, toY: 14, thickness: 1, color: bark)
-        tree.drawLine(fromX: 28, fromY: 18, toX: 18 + sway, toY: 16, thickness: 1, color: bark)
-        tree.drawLine(fromX: 30, fromY: 18, toX: 41 + sway, toY: 16, thickness: 1, color: bark)
+        /// Branches bend with the breeze, but the trunk stays put.
+        func branch(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int, thickness: Int) {
+            let bend = x1 < 58 || x1 > 70 ? sway : sway / 2
+            tree.drawLine(
+                fromX: x0 + bend / 2,
+                fromY: y0,
+                toX: x1 + bend,
+                toY: y1,
+                thickness: thickness,
+                color: bark
+            )
+        }
 
-        func cluster(_ x: Int, _ y: Int, _ width: Int, _ height: Int, _ color: RGB) {
+        // One long limb sweeps left, a shorter one reaches right, and a
+        // central fork carries the crown.
+        branch(63, 15, 45, 12, thickness: 2)
+        branch(45, 12, 27, 9, thickness: 2)
+        branch(27, 9, 10, 9, thickness: 1)
+        branch(27, 9, 16, 13, thickness: 1)
+        branch(45, 12, 38, 5, thickness: 1)
+        branch(34, 10, 26, 4, thickness: 1)
+        branch(17, 9, 9, 5, thickness: 1)
+        branch(64, 14, 77, 10, thickness: 2)
+        branch(77, 10, 88, 8, thickness: 1)
+        branch(77, 10, 82, 5, thickness: 1)
+        branch(69, 12, 73, 7, thickness: 1)
+        branch(63, 14, 60, 8, thickness: 2)
+        branch(60, 8, 54, 4, thickness: 1)
+        branch(60, 8, 68, 4, thickness: 1)
+
+        // Small puffs instead of one solid cap: the canopy keeps gaps of sky
+        // and visible twigs, which reads as blossom rather than a green blob.
+        struct Puff {
+            let x: Int
+            let y: Int
+            let rx: Int
+            let ry: Int
+        }
+
+        let puffs = [
+            Puff(x: 10, y: 9, rx: 4, ry: 3),
+            Puff(x: 17, y: 6, rx: 5, ry: 3),
+            Puff(x: 20, y: 10, rx: 4, ry: 2),
+            Puff(x: 28, y: 4, rx: 5, ry: 3),
+            Puff(x: 34, y: 9, rx: 6, ry: 3),
+            Puff(x: 41, y: 5, rx: 5, ry: 3),
+            Puff(x: 46, y: 9, rx: 4, ry: 2),
+            Puff(x: 30, y: 11, rx: 4, ry: 2),
+            Puff(x: 13, y: 12, rx: 3, ry: 2),
+            Puff(x: 54, y: 4, rx: 4, ry: 3),
+            Puff(x: 58, y: 9, rx: 5, ry: 3),
+            Puff(x: 64, y: 5, rx: 5, ry: 3),
+            Puff(x: 67, y: 10, rx: 4, ry: 2),
+            Puff(x: 74, y: 5, rx: 5, ry: 3),
+            Puff(x: 81, y: 8, rx: 4, ry: 3),
+            Puff(x: 87, y: 10, rx: 3, ry: 2),
+            Puff(x: 50, y: 11, rx: 3, ry: 2),
+        ]
+
+        func puffEllipse(_ puff: Puff, dx: Int, dy: Int, shrink: Int, color: RGB) {
+            let rx = max(1, puff.rx - shrink)
+            let ry = max(1, puff.ry - shrink)
             tree.fillEllipse(
-                in: PixelRect(x: x + sway, y: y, width: width, height: height),
+                in: PixelRect(
+                    x: puff.x + sway + dx - rx,
+                    y: puff.y + dy - ry,
+                    width: rx * 2,
+                    height: ry * 2
+                ),
                 color: color
             )
         }
 
-        // Shadow underside, then the main mass, then sunlit crowns.
-        cluster(13, 6, 15, 10, blossomShadow)
-        cluster(27, 5, 16, 11, blossomShadow)
-        cluster(19, 1, 17, 10, blossomShadow)
-        cluster(16, 9, 13, 8, blossomShadow)
-        cluster(25, 9, 13, 8, blossomShadow)
-
-        cluster(14, 5, 13, 9, blossom)
-        cluster(28, 4, 14, 10, blossom)
-        cluster(20, 1, 15, 9, blossom)
-        cluster(17, 8, 11, 7, blossom)
-        cluster(26, 8, 11, 7, blossom)
-        cluster(21, 5, 13, 8, blossom)
-
-        cluster(17, 4, 8, 3, blossomLight)
-        cluster(30, 4, 7, 3, blossomLight)
-        cluster(22, 2, 8, 2, blossomLight)
-        cluster(19, 9, 6, 2, blossomLight)
-        cluster(28, 8, 6, 2, blossomLight)
-
-        // Individual petals and shade pockets give the canopy texture.
-        for point in [(21, 3), (26, 2), (31, 5), (18, 5), (36, 9), (24, 7), (16, 9), (33, 10)] {
-            tree.setPixel(point.0, point.1, color: blossomHighlight)
+        // Underpainting first so every cluster shares the same light.
+        for puff in puffs {
+            puffEllipse(puff, dx: 1, dy: 1, shrink: 0, color: blossomShadow)
         }
-        for point in [(18, 12), (24, 11), (30, 12), (35, 10), (21, 8), (28, 9)] {
-            tree.setPixel(point.0, point.1, color: blossomDeep)
+        for puff in puffs {
+            puffEllipse(puff, dx: 0, dy: 0, shrink: 0, color: blossom)
         }
-        tree.fill(PixelRect(x: 22, y: 13, width: 2, height: 1), color: blossomDeep)
-        tree.fill(PixelRect(x: 32, y: 11, width: 2, height: 1), color: blossomDeep)
+        for puff in puffs {
+            puffEllipse(puff, dx: -1, dy: -1, shrink: max(1, puff.ry - 1), color: blossomLight)
+        }
 
-        tree.outline(color: RGB(hex: 0x5C3142).mixed(with: .black, amount: night * 0.30))
-        canvas.blit(tree, x: x - 29, y: 0)
+        // Loose petals around the clusters keep the edge from looking cut out.
+        for (index, puff) in puffs.enumerated() {
+            let cx = puff.x + sway
+            let cy = puff.y
+            tree.setPixel(cx - puff.rx, cy - puff.ry, color: blossomHighlight)
+            tree.setPixel(cx + puff.rx / 2, cy - puff.ry, color: blossomHighlight)
+            tree.setPixel(cx - puff.rx / 2, cy + puff.ry, color: blossomDeep)
+            tree.setPixel(cx + puff.rx / 2, cy + puff.ry, color: blossomDeep)
+            if index.isMultiple(of: 3) {
+                tree.setPixel(cx + puff.rx + 1, cy, color: blossomShadow)
+                tree.setPixel(cx - puff.rx - 1, cy - 1, color: blossomLight)
+            }
+        }
+
+        // A single sky hole in every other cluster keeps the canopy lacy
+        // without breaking it into confetti.
+        for (index, puff) in puffs.enumerated() where index.isMultiple(of: 2) {
+            tree.erasePixel(puff.x + sway - puff.rx + 1, puff.y)
+        }
+
+        // Loose buds just past the silhouette, as if the wind had caught them.
+        for (bx, by) in [(4, 7), (13, 3), (36, 2), (49, 1), (79, 2), (90, 9)] {
+            tree.setPixel(bx + sway, by, color: blossom)
+            tree.setPixel(bx + sway + 1, by, color: blossomLight)
+        }
+
+        // A few short twigs sit in front of the blossom so the eye can still
+        // follow the branch structure through the canopy.
+        for (x0, y0, x1, y1) in [
+            (34, 9, 26, 4),
+            (58, 9, 54, 4),
+            (74, 5, 82, 5),
+            (67, 11, 73, 7),
+            (20, 11, 16, 13),
+        ] {
+            tree.drawLine(
+                fromX: x0 + sway,
+                fromY: y0,
+                toX: x1 + sway,
+                toY: y1,
+                thickness: 1,
+                color: bark
+            )
+        }
+
+        canvas.blit(tree, x: x - treeTrunkX, y: 0)
     }
 
     private static func blossomTones(palette: Palette) -> [RGB] {
@@ -579,25 +674,27 @@ public enum WorldRenderer {
         for petal in Environment.fallingPetals {
             let cycle = time * petal.speed + petal.phase
             let progress = cycle - floor(cycle)
-            guard progress < 0.94 else { continue }
+            guard progress < 0.95 else { continue }
 
-            let startX = Double(x) + petal.offsetX + breeze * 1.2
-            let startY = 4.0 + petal.startY
+            let startX = Double(x) + petal.offsetX + breeze * 2
+            let startY = petal.startY
             let endY = Double(groundTop - 1)
-            let y = startY + (endY - startY) * progress
+            let fall = startY + (endY - startY) * progress
+            let bob = sin(time * petal.flutterSpeed * 0.7 + petal.phase * 6.28) * 1.1
             let flutter = sin(time * petal.flutterSpeed + petal.phase * 6.28) * petal.flutter
-            let drift = breeze * progress * progress * 42
+            let drift = breeze * pow(progress, 1.4) * 58 * petal.drift
             let px = Int((startX + flutter + drift).rounded())
-            let py = Int(y.rounded())
-            let fade = min(1.0, progress * 10, (0.94 - progress) * 14)
+            let py = Int((fall + bob).rounded())
+            let fade = min(1.0, progress * 12, (0.95 - progress) * 16)
+            let turn = 0.5 + 0.5 * abs(sin(time * petal.spinSpeed + petal.phase * 9))
 
-            canvas.blendPixel(px, py, color: tones[petal.tone], amount: max(0.12, fade))
+            canvas.blendPixel(px, py, color: tones[petal.tone], amount: max(0.14, fade))
             if petal.wide {
                 canvas.blendPixel(
                     px + 1,
                     py,
                     color: tones[(petal.tone + 1) % tones.count],
-                    amount: max(0.10, fade * 0.7)
+                    amount: max(0.10, fade * 0.8 * turn)
                 )
             }
         }
@@ -632,7 +729,7 @@ public enum WorldRenderer {
     private static func drawShadow(_ canvas: inout Canvas, palette: Palette, catX: Double) {
         let color = palette.ground.mixed(with: .black, amount: 0.35)
         canvas.fillEllipse(
-            in: PixelRect(x: Int(catX) - 9, y: groundTop, width: 18, height: 3),
+            in: PixelRect(x: Int(catX) - 11, y: groundTop, width: 22, height: 3),
             color: color
         )
     }
@@ -763,8 +860,10 @@ private enum Environment {
         let startY: Double
         let phase: Double
         let speed: Double
+        let drift: Double
         let flutter: Double
         let flutterSpeed: Double
+        let spinSpeed: Double
         let tone: Int
         let wide: Bool
     }
@@ -865,33 +964,35 @@ private enum Environment {
 
     static let fallingPetals: [FallingPetal] = {
         var rng = SplitMix64(seed: 0xFA11_1E60)
-        return (0..<30).map { _ in
+        return (0..<36).map { _ in
             FallingPetal(
-                offsetX: rng.double(in: -17...17),
-                startY: rng.double(in: 0...6),
+                offsetX: rng.double(in: -58...26),
+                startY: rng.double(in: 3...13),
                 phase: rng.unitDouble(),
-                speed: rng.double(in: 0.055...0.095),
-                flutter: rng.double(in: 1.4...4.2),
-                flutterSpeed: rng.double(in: 1.1...2.4),
+                speed: rng.double(in: 0.05...0.09),
+                drift: rng.double(in: 0.7...1.5),
+                flutter: rng.double(in: 1.5...5),
+                flutterSpeed: rng.double(in: 0.9...2.3),
+                spinSpeed: rng.double(in: 1.5...3.5),
                 tone: rng.int(in: 0...2),
-                wide: rng.unitDouble() > 0.62
+                wide: rng.unitDouble() > 0.55
             )
         }
     }()
 
     static let fallenPetals: [GroundPetal] = {
         var rng = SplitMix64(seed: 0xFA11_6A0D)
-        return (0..<16).map { _ in
+        return (0..<30).map { _ in
             GroundPetal(
-                dx: rng.int(in: -18...20),
-                dy: rng.int(in: 0...5),
+                dx: rng.int(in: -58...30),
+                dy: rng.int(in: 0...4),
                 tone: rng.int(in: 0...2),
-                wide: rng.unitDouble() > 0.7
+                wide: rng.unitDouble() > 0.68
             )
         }
     }()
 
-    static let cherryTree = CherryTree(xFraction: 0.84)
+    static let cherryTree = CherryTree(xFraction: 0.82)
 
     static let fireflies: [Firefly] = {
         var rng = SplitMix64(seed: 0xF17E_0000)

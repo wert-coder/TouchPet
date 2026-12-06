@@ -99,7 +99,7 @@ enum SnapshotRenderer {
             ),
             Shot(
                 name: "06-walking.png",
-                state: SceneState(catX: 470, catPose: walking),
+                state: SceneState(catX: 390, catPose: walking),
                 hour: 16.5,
                 time: 9
             ),

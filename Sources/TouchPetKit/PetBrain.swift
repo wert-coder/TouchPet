@@ -23,7 +23,9 @@ public struct PetBrain: Sendable {
 
     private var width: Double
     private var targetX: Double?
-    private var speed: Double = 24
+    private var speed: Double = 0
+    private var targetSpeed: Double = 0
+    private var acceleration: Double = 260
     private var sinceInteraction: Double = 0
     private var wanderCountdown: Double
     private var blinkCountdown: Double = 0
@@ -68,7 +70,10 @@ public struct PetBrain: Sendable {
         var pose = CatPose()
         pose.facing = facing
         pose.walkPhase = walkPhase
-        pose.tailSway = sin(animationTime * 1.7 + x * 0.015) * 1.2
+        let walking = mood == .walking
+        let swaySpeed = walking ? 2.6 : 1.5
+        let swayAmount = walking ? 1.4 : 1.1
+        pose.tailSway = sin(animationTime * swaySpeed + x * 0.015) * swayAmount
 
         switch mood {
         case .sleeping:
@@ -116,20 +121,39 @@ public struct PetBrain: Sendable {
     }
 
     private mutating func updateWalk(deltaTime: Double) {
-        guard let target = targetX else { return }
+        guard let target = targetX else {
+            speed = 0
+            return
+        }
         let delta = target - x
-        if abs(delta) <= 1.5 {
+        let distance = abs(delta)
+        if distance <= 1.5 {
             x = target
             targetX = nil
+            speed = 0
             mood = happyRemaining > 0 ? .happy : .idle
             return
         }
 
         facing = delta > 0 ? 1 : -1
         mood = .walking
-        let step = min(abs(delta), speed * deltaTime)
-        x += (delta > 0 ? step : -step)
-        walkPhase = (walkPhase + step / 14).truncatingRemainder(dividingBy: 1)
+
+        // Ease into a trot, then bleed speed off as the target gets close.
+        // Without this the cat snapped from standstill to full speed, which
+        // read as teleporting on a 30 pt tall bar.
+        let brakingDistance = speed * speed / (2 * acceleration)
+        let desired = distance < brakingDistance + 6
+            ? min(targetSpeed, max(8, distance * 4))
+            : targetSpeed
+        let rate = desired > speed ? acceleration : acceleration * 1.8
+        speed += min(max(desired - speed, -rate * deltaTime), rate * deltaTime)
+
+        let step = min(distance, max(speed, 6) * deltaTime)
+        x += delta > 0 ? step : -step
+
+        // A longer stride at higher speed keeps the paws from paddling.
+        let stride = 26 + min(24, speed * 0.12)
+        walkPhase = (walkPhase + step / stride).truncatingRemainder(dividingBy: 1)
     }
 
     private mutating func updateMood(deltaTime: Double, isNight: Bool) {
@@ -232,15 +256,17 @@ public struct PetBrain: Sendable {
         sinceInteraction = 0
         let destination = clampX(position)
         if abs(destination - x) < 8 {
-            targetX = nil
-            if mood == .walking {
-                mood = .idle
-            }
+            // Close enough: keep the point as a brake target so the cat
+            // settles instead of stopping dead at full chase speed.
+            targetX = destination
+            targetSpeed = 0
+            acceleration = 720
             return
         }
         targetX = destination
         facing = destination >= x ? 1 : -1
-        speed = 140
+        targetSpeed = 150
+        acceleration = 720
         mood = .walking
     }
 
@@ -274,7 +300,8 @@ public struct PetBrain: Sendable {
             return
         }
         targetX = clamped
-        self.speed = speed
+        targetSpeed = speed
+        acceleration = speed > 80 ? 720 : 260
         facing = clamped >= x ? 1 : -1
         mood = .walking
     }
