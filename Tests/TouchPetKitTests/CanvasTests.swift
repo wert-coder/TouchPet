@@ -119,4 +119,16 @@ struct CanvasTests {
         }
         #expect(opaque > 10)
     }
+
+    @Test("exact color replacement leaves other pixels alone")
+    func replaceColors() {
+        var canvas = Canvas(width: 3, height: 2, color: RGB(hex: 0x111111))
+        canvas.setPixel(1, 0, color: RGB(hex: 0xE9944F))
+        canvas.setPixel(2, 1, color: RGB(hex: 0xE9944F))
+        canvas.replaceColors([RGB(hex: 0xE9944F): RGB(hex: 0x223344)])
+
+        #expect(canvas.color(atX: 1, y: 0) == RGB(hex: 0x223344))
+        #expect(canvas.color(atX: 2, y: 1) == RGB(hex: 0x223344))
+        #expect(canvas.color(atX: 0, y: 0) == RGB(hex: 0x111111))
+    }
 }

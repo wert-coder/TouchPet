@@ -105,6 +105,71 @@ struct CatSpriteTests {
         #expect(pawRuns(sittingCanvas) == 2)
     }
 
+    @Test("sitting keeps a compact pear silhouette")
+    func sittingStaysCompact() {
+        var sitting = CatPose()
+        sitting.sitting = true
+        let canvas = CatSprite.render(sitting)
+
+        // The old sit was two wide haunch balls. Measure the torso only (the
+        // curled tail lives to the right) and keep it close to head width.
+        var widestBodyRow = 0
+        for y in 10..<19 {
+            var first = canvas.width
+            var last = -1
+            for x in 2..<25 where canvas.alpha(atX: x, y: y) > 0 {
+                first = min(first, x)
+                last = max(last, x)
+            }
+            if last >= first {
+                widestBodyRow = max(widestBodyRow, last - first + 1)
+            }
+        }
+        #expect(widestBodyRow <= 17)
+    }
+
+    @Test("sleeping is a low curled loaf with two ground paws")
+    func sleepingIsCurled() {
+        var sleeping = CatPose()
+        sleeping.sleeping = true
+        let canvas = CatSprite.render(sleeping)
+
+        var minX = canvas.width
+        var maxX = 0
+        var minY = canvas.height
+        var maxY = 0
+        for y in 0..<canvas.height {
+            for x in 0..<canvas.width where canvas.alpha(atX: x, y: y) > 0 {
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
+            }
+        }
+
+        #expect(maxX - minX > maxY - minY)
+        #expect(maxY - minY <= 16)
+        #expect(pawRuns(canvas) == 2)
+    }
+
+    @Test("the standing cat wears a collar and bell")
+    func collarIsPresent() {
+        let canvas = CatSprite.render(CatPose())
+        var collarPixels = 0
+        var bellPixels = 0
+        for y in 0..<canvas.height {
+            for x in 0..<canvas.width {
+                if canvas.color(atX: x, y: y) == CatSprite.collar {
+                    collarPixels += 1
+                } else if canvas.color(atX: x, y: y) == CatSprite.bell {
+                    bellPixels += 1
+                }
+            }
+        }
+        #expect(collarPixels >= 4)
+        #expect(bellPixels >= 2)
+    }
+
     @Test("the turn crouch changes the silhouette")
     func turnSquash() {
         var turning = CatPose()

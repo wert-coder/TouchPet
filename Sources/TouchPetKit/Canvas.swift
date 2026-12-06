@@ -252,6 +252,25 @@ public struct Canvas: Equatable, Sendable {
         }
     }
 
+    /// Swaps exact opaque colors in one pass. Used by the pet rig to recolor a
+    /// single shared sprite into each companion's coat without a second
+    /// rendering path. Transparent pixels are left alone.
+    public mutating func replaceColors(_ mapping: [RGB: RGB]) {
+        guard !mapping.isEmpty else { return }
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            guard pixels[index + 3] > 0 else { continue }
+            let color = RGB(
+                red: pixels[index],
+                green: pixels[index + 1],
+                blue: pixels[index + 2]
+            )
+            guard let replacement = mapping[color] else { continue }
+            pixels[index] = replacement.red
+            pixels[index + 1] = replacement.green
+            pixels[index + 2] = replacement.blue
+        }
+    }
+
     private mutating func setAlpha(atX x: Int, y: Int, alpha: UInt8) {
         guard contains(x: x, y: y) else { return }
         pixels[(y * width + x) * 4 + 3] = alpha

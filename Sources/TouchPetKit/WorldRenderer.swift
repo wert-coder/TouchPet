@@ -46,10 +46,14 @@ public enum WorldRenderer {
     public static let catGroundY = 25
     public static let escapeRegionWidth = 52
 
-    public static func render(state: SceneState, options: SceneOptions) -> Canvas {
+    public static func render(
+        state: SceneState,
+        options: SceneOptions,
+        selection: WorldSelection = .default
+    ) -> Canvas {
         let width = max(1, options.width)
         var canvas = Canvas(width: width, height: barHeight)
-        let palette = Palette.at(hour: options.hour)
+        let palette = SceneCatalog.palette(for: selection.scene, hour: options.hour)
 
         drawSky(&canvas, palette: palette)
         drawStars(&canvas, palette: palette, time: options.time, width: width)
@@ -67,7 +71,11 @@ public enum WorldRenderer {
         drawFireflies(&canvas, palette: palette, time: options.time, width: width)
 
         drawShadow(&canvas, palette: palette, catX: state.catX)
-        drawCat(&canvas, state: state)
+        drawCat(
+            &canvas,
+            state: state,
+            character: PetCatalog.character(for: selection.character)
+        )
         drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
         drawParticles(&canvas, palette: palette, particles: state.particles)
         drawForegroundGrass(&canvas, palette: palette, time: options.time, width: width)
@@ -1219,8 +1227,12 @@ public enum WorldRenderer {
         )
     }
 
-    private static func drawCat(_ canvas: inout Canvas, state: SceneState) {
-        let sprite = CatSprite.render(state.catPose)
+    private static func drawCat(
+        _ canvas: inout Canvas,
+        state: SceneState,
+        character: PetCharacter
+    ) {
+        let sprite = PetSprite.render(state.catPose, character: character)
         let top = catGroundY - CatSprite.baselineRow
         let left = Int(state.catX.rounded()) - CatSprite.width / 2
         canvas.blit(sprite, x: left, y: top, flipped: state.catPose.facing < 0)
