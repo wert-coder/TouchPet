@@ -52,7 +52,7 @@ public enum CatSprite {
         let frontLifted = pose.moving && pose.walkPhase >= 0.5
         let backLifted = pose.moving && pose.walkPhase < 0.5
 
-        drawTail(canvas: &canvas, pose: pose, hipX: 10, hipY: 14, sitting: false)
+        drawTail(canvas: &canvas, pose: pose, hipX: 10, hipY: 14)
 
         canvas.fillRounded(
             PixelRect(x: 11, y: 16, width: 3, height: backLifted ? 3 : 4),
@@ -140,21 +140,20 @@ public enum CatSprite {
         let eyeY = headTop + 3
         switch eyes {
         case .open:
-            canvas.fill(PixelRect(x: 18, y: eyeY, width: 2, height: 2), color: eye)
+            canvas.fill(PixelRect(x: 17, y: eyeY, width: 2, height: 2), color: eye)
             canvas.fill(PixelRect(x: 18, y: eyeY, width: 1, height: 1), color: eyeShine)
         case .blink, .closed:
-            canvas.fill(PixelRect(x: 18, y: eyeY + 1, width: 2, height: 1), color: eye)
+            canvas.fill(PixelRect(x: 17, y: eyeY + 1, width: 2, height: 1), color: eye)
         case .happy:
-            canvas.fill(PixelRect(x: 18, y: eyeY + 1, width: 1, height: 1), color: eye)
-            canvas.fill(PixelRect(x: 19, y: eyeY, width: 1, height: 1), color: eye)
-            canvas.fill(PixelRect(x: 20, y: eyeY + 1, width: 1, height: 1), color: eye)
+            canvas.fill(PixelRect(x: 17, y: eyeY + 1, width: 1, height: 1), color: eye)
+            canvas.fill(PixelRect(x: 18, y: eyeY, width: 1, height: 1), color: eye)
+            canvas.fill(PixelRect(x: 19, y: eyeY + 1, width: 1, height: 1), color: eye)
         }
 
-        canvas.fill(PixelRect(x: 23, y: headTop + 5, width: 1, height: 1), color: pink)
-        canvas.fill(PixelRect(x: 22, y: headTop + 6, width: 1, height: 1), color: eye)
+        canvas.fill(PixelRect(x: 22, y: headTop + 5, width: 1, height: 1), color: pink)
     }
 
-    private static func drawTail(canvas: inout Canvas, pose: CatPose, hipX: Int, hipY: Int, sitting: Bool) {
+    private static func drawTail(canvas: inout Canvas, pose: CatPose, hipX: Int, hipY: Int) {
         let sway = pose.tailSway
         let startX = Double(hipX)
         let startY = Double(hipY)

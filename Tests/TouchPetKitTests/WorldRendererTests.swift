@@ -1,0 +1,87 @@
+import Testing
+@testable import TouchPetKit
+
+@Suite("WorldRenderer")
+struct WorldRendererTests {
+    private func averageLuminance(_ canvas: Canvas) -> Double {
+        var total = 0.0
+        for y in 0..<canvas.height {
+            for x in 0..<canvas.width {
+                total += canvas.color(atX: x, y: y)?.luminance ?? 0
+            }
+        }
+        return total / Double(canvas.width * canvas.height)
+    }
+
+    @Test("the scene matches the bar dimensions and stays opaque")
+    func dimensions() {
+        let canvas = WorldRenderer.render(
+            state: SceneState(catX: 200),
+            options: SceneOptions(width: 420, hour: 12)
+        )
+        #expect(canvas.width == 420)
+        #expect(canvas.height == 30)
+
+        var transparent = 0
+        for y in 0..<canvas.height {
+            for x in 0..<canvas.width where canvas.alpha(atX: x, y: y) != 255 {
+                transparent += 1
+            }
+        }
+        #expect(transparent == 0)
+    }
+
+    @Test("daytime is measurably brighter than night")
+    func dayVersusNight() {
+        let day = WorldRenderer.render(state: SceneState(catX: 200), options: SceneOptions(width: 300, hour: 12))
+        let night = WorldRenderer.render(state: SceneState(catX: 200), options: SceneOptions(width: 300, hour: 0))
+        #expect(averageLuminance(day) > averageLuminance(night) * 2)
+    }
+
+    @Test("the escape key is optional")
+    func escapeKeyToggle() {
+        let withKey = WorldRenderer.render(
+            state: SceneState(catX: 300),
+            options: SceneOptions(width: 300, hour: 21, showEscapeKey: true)
+        )
+        let withoutKey = WorldRenderer.render(
+            state: SceneState(catX: 300),
+            options: SceneOptions(width: 300, hour: 21, showEscapeKey: false)
+        )
+        var differences = 0
+        for y in 0..<30 {
+            for x in 0..<WorldRenderer.escapeRegionWidth where withKey.color(atX: x, y: y) != withoutKey.color(atX: x, y: y) {
+                differences += 1
+            }
+        }
+        #expect(differences > 100)
+    }
+
+    @Test("moving the cat changes the scene around it")
+    func catPositionMatters() {
+        let left = WorldRenderer.render(state: SceneState(catX: 150), options: SceneOptions(width: 300, hour: 12))
+        let right = WorldRenderer.render(state: SceneState(catX: 240), options: SceneOptions(width: 300, hour: 12))
+        var differences = 0
+        for y in 0..<30 {
+            for x in 0..<300 where left.color(atX: x, y: y) != right.color(atX: x, y: y) {
+                differences += 1
+            }
+        }
+        #expect(differences > 200)
+    }
+
+    @Test("the night sky has bright points away from the escape key")
+    func nightLights() {
+        let night = WorldRenderer.render(
+            state: SceneState(catX: 700),
+            options: SceneOptions(width: 500, hour: 23, time: 3)
+        )
+        var brightSkyPixels = 0
+        for y in 0..<WorldRenderer.groundTop {
+            for x in (WorldRenderer.escapeRegionWidth + 10)..<500 where (night.color(atX: x, y: y)?.luminance ?? 0) > 0.6 {
+                brightSkyPixels += 1
+            }
+        }
+        #expect(brightSkyPixels > 0)
+    }
+}

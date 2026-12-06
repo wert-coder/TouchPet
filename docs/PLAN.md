@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M0 in progress · **Version:** 0.1.0
+**Status:** M1 complete · **Version:** 0.1.0
 
 ---
 
@@ -135,17 +135,17 @@ pets, and last seen. No other files are written.
 
 - [x] Git repository, package manifest, build and bundle scripts
 - [x] Product plan, license, ignore rules
-- [ ] CI-friendly `make test` target (local, no CI service yet)
+- [x] CI-friendly `make test` target (local, no CI service yet)
 
 **Done when:** `swift build` and `make app` produce a launchable bundle.
 
 ### M1 — Rendering core
 
-- [ ] RGBA canvas, rounded rects, ellipses, lines, outline dilation
-- [ ] 3×5 pixel font
-- [ ] Time-of-day palette with smooth interpolation
-- [ ] Procedural ginger cat: stand, walk, sit, sleep, happy eyes
-- [ ] World scene: sky, hills, grass, stars, moon/sun, clouds, fireflies
+- [x] RGBA canvas, rounded rects, ellipses, lines, outline dilation
+- [x] 3×5 pixel font
+- [x] Time-of-day palette with smooth interpolation
+- [x] Procedural ginger cat: stand, walk, sit, sleep, happy eyes
+- [x] World scene: sky, hills, grass, stars, moon/sun, clouds, fireflies
 
 **Done when:** snapshot renders at day/dusk/night look intentional and
 pixel-crisp at 2× device scale.
