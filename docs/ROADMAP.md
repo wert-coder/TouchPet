@@ -1,0 +1,399 @@
+# TouchPet 0.2 — Living World
+
+**Status:** planned · implementation not started · target 0.2.0
+
+This roadmap covers the next pass: fixing the cat's silhouette and movement,
+turning the meadow into a layered living place, and adding selectable scene
+and companion packs. The order matters. The cat and the meadow are polished
+first; variety comes after the foundation is right.
+
+---
+
+## 1. Why this pass exists
+
+Three problems with 0.1:
+
+1. **The cat reads as a person in a cat suit.** Standing and walking are
+   front-facing and bipedal: a vertical torso on two legs. The face is cute,
+   but the body language is not feline. Sitting is good and should stay.
+2. **The meadow is a stage with one tree.** The cherry tree is a strong hero,
+   but the middle of the bar is mostly flat grass. There is no depth, no
+   second focal point, and little ambient life.
+3. **There is only one cat and one place.** The scene is built as a single
+   composition rather than a catalogue, so changing either means editing the
+   renderer instead of choosing a pack.
+
+The response is not "add more stuff". It is: get the animal's anatomy and
+gait right, compose the meadow in layers, then make scenes and companions
+first-class, data-driven choices.
+
+---
+
+## 2. Design principles
+
+- **Silhouette first.** If the cat cannot be identified from its outline at
+  1×, the pose fails. Detail is secondary to shape.
+- **One focal point at a time.** The cat is the highest-contrast object. The
+  hero prop (tree, maple, lighthouse) is second. Everything else is texture.
+- **Depth in 30 pixels.** Use three ground planes, atmospheric colour, and
+  foreground blades. Never let the scene read as stickers on a lawn.
+- **Motion with weight.** No teleporting, no skating, no metronome loops.
+  Every ambient animation gets a different period and phase.
+- **Variety without fragmentation.** Scenes and companions share one rig and
+  one palette system. Unique style comes from shape, colour, props, and
+  ambient motion, not from forking the renderer.
+- **Same budget.** 30 fps, ≤ 5 % average CPU, ≤ 16 MB physical footprint,
+  no new permissions, no network, no third-party runtime.
+
+---
+
+## 3. The cat on four paws
+
+### View and rig
+
+Replace the standing/walking sprite with a low three-quarter side view. The
+head stays oversized and turns slightly toward the viewer so the face remains
+the emotional anchor.
+
+| Part | Specification |
+| --- | --- |
+| Canvas | 34 × 21, baseline row 20, ground row 25 |
+| Body | horizontal oval, 18 × 7, chest cream, slight belly tuck |
+| Head | 13 × 11, oversized, turned ~20° to camera |
+| Eyes | near eye 3 × 4 with sparkle, far eye 2 × 2, green iris |
+| Ears | two pointed triangles, pink inner, independent flick |
+| Legs | four 2 px legs, cream socks, far legs one tone darker |
+| Tail | 1–2 px curve, dark rings, cream tip, carried high |
+| Accessory | red collar and gold bell, sits under the head |
+
+### Poses
+
+- **Stand / idle:** four paws planted, weight shift, slow tail sway, blink,
+  ear flick, occasional look-around and yawn.
+- **Walk:** four-beat lateral walk at wandering speed. Diagonal pairs at
+  chase speed. Body and head bob 1 px, tail counter-sways, paws lift 1 px.
+- **Turn:** a short 0.15 s squash and tail whip when direction reverses, so
+  the mirror flip is not a pop.
+- **Sit:** keep the current front-facing chibi sit. Add a settle frame and a
+  small dust puff so the switch from side profile to front sit reads as the
+  cat turning to face you.
+- **Sleep:** keep the curled loaf, but rebuild the head and tail from the new
+  rig so the anatomy matches.
+- **Happy:** open eyes with sparkle, open smile and tongue, blush, hearts.
+
+### Movement rules
+
+- Stride length is tied to actual speed, not time, so paws do not paddle.
+- Acceleration and braking stay smooth; the cat leans into acceleration.
+- Footfalls spawn a one-pixel dust puff at most twice per stride.
+- Tail sway is slower than the gait and trails the body by a few frames.
+- The cat never slides sideways; facing changes only during a turn.
+
+### Acceptance
+
+- At 1×, the standing silhouette is wider than it is tall and shows four legs.
+- No frame has an upright human-like torso.
+- Walk, trot, turn, sit, and sleep are visually distinct and unit-tested.
+- The front-facing sit still looks like the cat people liked in 0.1.
+
+---
+
+## 4. The living meadow
+
+### Layer stack
+
+| Layer | Contents | Motion |
+| --- | --- | --- |
+| Sky | gradient, sun/moon, stars, clouds, birds | slow drift, twinkle |
+| Far | hills, distant tree line, cottage or windmill | chimney smoke |
+| Mid | hero tree, pond, fence, path, bushes, tall grass | wind sway, ripples |
+| Stage | cat, shadow, dust, petals at cat height | gait, particles |
+| Foreground | grass blades, flowers, pebbles, drifting seeds | stronger wind |
+| Night | fireflies, lit windows, moonlight | pulsing |
+
+### New set pieces for Cherry Meadow
+
+- **Koi pond** in the left pocket (x 6–58), outside the cat's roam range:
+  dark teal water, two ripple rings, reeds, cattails, lily pads, two koi.
+- **Stone path** curving from the left foreground toward the tree, built from
+  irregular 3–5 px stones, behind the cat plane.
+- **Weathered fence** with vines and a missing rail, midground left.
+- **Fallen log** with bracket mushrooms and moss, right of centre.
+- **Distant cottage** on the far hill with a lit window at night and a thin
+  curl of chimney smoke at dawn and dusk.
+- **Wildflower clusters** instead of evenly scattered singles: daisies,
+  bluebells, poppies, lavender, with seed heads.
+- **Bluebird** on a cherry branch that hops and looks around.
+- **Butterfly** by day, **bee** near flowers, **snail** on the pond bank.
+- **Dandelion seeds** drifting on the same multi-frequency breeze as petals.
+
+### Composition rules
+
+- Cat roam range is x 66–586. Keep a 26 px bubble around the cat free of tall,
+  high-contrast props.
+- Put the pond and fence in the left pocket, the tree and log in the right
+  pocket, and leave the centre for the cat and the path.
+- No horizontal stretch longer than ~110 px without a texture change or prop.
+- Foreground grass lives below the cat's baseline (rows 26–29) so it never
+  covers the paws.
+- Night keeps at least three readable silhouettes; do not rely on colour alone.
+
+### Acceptance
+
+- A day snapshot has clear far/mid/near depth and at least three animated
+  ambient elements besides petals and clouds.
+- The cat remains the first thing the eye finds.
+- CPU stays within budget after the additions.
+
+---
+
+## 5. Scene and companion packs
+
+### Scene roster
+
+| Scene | Hero | Palette | Ambient life | Night signature |
+| --- | --- | --- | --- | --- |
+| **Cherry Meadow** | windswept cherry tree | fresh green, blossom pink, warm sky | petals, butterfly, bluebird, koi | fireflies, moon, lit cottage |
+| **Autumn Hollow** | old maple with a long limb | amber, rust, moss, pale gold | falling leaves, crow, squirrel, hay bale | jack-o'-lantern glow, fireflies |
+| **Snowfall Pines** | snow-laden pines and a frozen pond | blue-grey, spruce, warm window light | snowflakes, cardinal, sled, drifting smoke | aurora, moonlit snow, lit cabin |
+| **Seaside Dusk** | leaning palm and a small pier | teal, coral, sand, deep blue | waves, gulls, shells, lighthouse beam | stars, lighthouse sweep, phosphorescence |
+| **Lantern Street** *(stretch)* | paper lanterns and a tiny shopfront | indigo, warm amber, neon accents | steam, drifting leaves, window cats | lantern glow, rain-slick reflections |
+
+Each scene supplies a palette, a hero painter, a ground treatment, and an
+ambient system. Time of day still applies everywhere.
+
+### Companion roster
+
+| Companion | Species / silhouette | Coat and accessory | Gait | Personality |
+| --- | --- | --- | --- | --- |
+| **Mochi** | ginger kitten, round head | orange tabby, cream chest, red collar + bell | light four-beat walk | playful, eager |
+| **Pip** | tuxedo cat, sleek | black with white bib and socks, teal collar, gold eyes | smooth trot | calm, elegant |
+| **Miso** | calico cat, fluffy | white base, orange and black patches, pink collar, plume tail | soft walk | curious, sleepy |
+| **Biscuit** | Shiba Inu puppy | cream and orange, curled tail, bandana | bouncy trot | confident, silly |
+
+The cat rig is shared. Characters vary head shape, ear shape, tail shape,
+markings, accessory, body proportions, and gait. Palette swaps alone are not
+enough to count as a character.
+
+**Stretch:** Clover the bunny with long ears and a hop cycle. Only after the
+four core companions are solid.
+
+### Selection UX
+
+The menu bar paw gets two submenus:
+
+```
+🐾 TouchPet — 82% happy · 37 pets
+────────────────────────────────
+Show on Touch Bar
+Hide from Touch Bar
+────────────────────────────────
+Scene        ▸  Cherry Meadow ✓
+                Autumn Hollow
+                Snowfall Pines
+                Seaside Dusk
+                Lantern Street
+Character    ▸  Mochi ✓
+                Pip
+                Miso
+                Biscuit
+Surprise Me
+────────────────────────────────
+Show Escape Key on Bar
+Accessibility for Escape…
+────────────────────────────────
+About TouchPet
+Quit TouchPet
+```
+
+- Every item gets a small rendered preview: a 44 × 14 scene thumbnail and a
+  24 × 16 companion sprite, cached at menu-open time.
+- Checkmarks show the active pair; the header includes both names.
+- **Surprise Me** picks a valid pair and persists it.
+- Selection saves immediately to `state.json`, not on the 60 s housekeeping
+  timer.
+- Unknown or missing IDs fall back to Cherry Meadow + Mochi, so 0.1 state
+  files keep working.
+- Switching plays a 0.45 s ordered-dither crossfade; the cat keeps walking.
+  A 1.5 s pixel-font caption names the new scene or companion, then fades.
+- No settings window, no global hotkeys, no new permissions.
+
+### Acceptance
+
+- Every scene × companion combination renders at day and night without
+  crashes or missing poses.
+- Switching is one menu click, visibly smooth, and survives relaunch.
+- Menu previews make the choice visual, not a list of unfamiliar nouns.
+- Adding a new scene or companion touches its own file and catalogue entry,
+  not the whole renderer.
+
+---
+
+## 6. Architecture
+
+### New seams
+
+```
+TouchPetKit
+  SceneID, SceneStyle, SceneCatalog      data-driven scene definitions
+  ScenePainter                           drawSky / drawFar / drawMid / drawGround / drawFX
+  SceneAmbience                          deterministic time-based ambient motion
+  PaletteKeyframes                        per-scene time-of-day colours
+  PetID, PetCharacter, PetCatalog         companion definitions
+  PetMorphology                          cat / dog / bunny body hooks
+  PetSprite                              shared quadruped rig, per-character parts
+  WorldRenderer                          composes one frame from a pack
+TouchPet
+  SelectionStore                         scene + companion IDs in state.json
+  MenuBarController                      submenus, previews, checkmarks
+  StageView                              frame loop, crossfade, caption
+```
+
+### Key decisions
+
+- `WorldRenderer.render` gains a `WorldSelection` parameter with defaults, so
+  existing tests and snapshot calls keep working.
+- `SceneStyle` owns palette keyframes, hero placement, prop data, and an
+  ambience descriptor. Painters are small structs, not a 2,000-line switch.
+- `PetCharacter` owns coat colours, morphology, accessory, and gait tuning.
+  `PetSprite` branches on morphology, not on character identity, so a new cat
+  is mostly data.
+- Selections live in `PetState` as optional strings for backward-compatible
+  decoding.
+- Menu previews are rendered once on menu open and cached; they never enter
+  the 30 fps path.
+- The crossfade blends two already-rendered canvases for 0.45 s. No new
+  rendering path, no extra layers on the Touch Bar.
+
+### File plan
+
+```
+Sources/TouchPetKit/
+  Scenes/SceneCatalog.swift
+  Scenes/SceneStyle.swift
+  Scenes/CherryMeadowScene.swift
+  Scenes/AutumnHollowScene.swift
+  Scenes/SnowfallPinesScene.swift
+  Scenes/SeasideDuskScene.swift
+  Scenes/LanternStreetScene.swift        stretch
+  Characters/PetCharacter.swift
+  Characters/PetCatalog.swift
+  Characters/PetSprite.swift
+  Characters/QuadrupedRig.swift
+Sources/TouchPet/
+  SelectionStore.swift
+Tests/TouchPetKitTests/
+  SceneCatalogTests.swift
+  PetCatalogTests.swift
+  PetSpriteTests.swift
+  SelectionPersistenceTests.swift
+```
+
+---
+
+## 7. Performance budget
+
+| Metric | Budget | How we hold it |
+| --- | --- | --- |
+| Average CPU | ≤ 5 % | measure every scene; cache static layers if needed |
+| Physical footprint | ≤ 16 MB | no image assets, no per-frame buffers retained |
+| Threads | ≤ 8 | one timer, one render path |
+| Frame CPU | ≤ 8 ms | primitives are cheap; ambient loops are O(1) |
+| Bundle | ≤ 1 MB | procedural art only |
+| Crossfade | 0.45 s | two canvases only during the switch |
+
+If a scene exceeds budget, cache its static sky/hills/hero layers per hour
+bucket and redraw only animated overlays. Do not lower the frame rate first.
+
+---
+
+## 8. Test and review plan
+
+### Unit tests
+
+- Cat silhouette: wider than tall, four feet on the baseline, no upright torso.
+- Gait: four distinct phases, alternating legs, tail sway, turn squash.
+- Poses: stand, walk, sit, sleep, happy all distinct and non-empty.
+- Scenes: each has a recognisable hero colour and at least one animated prop.
+- Characters: each renders all poses; no two characters render the same
+  silhouette; markings and accessories are present.
+- Selection: old state decodes, unknown IDs fall back, round-trip preserves.
+- Crossfade progress is clamped and deterministic.
+
+### Snapshot matrix
+
+- Day, dusk, and night for every scene at 620 × 30 (2× export).
+- A pose sheet for every companion: idle, walk, sit, sleep, happy.
+- One combined gallery image per scene/companion pair for the README.
+- Review at 1× first; if it does not read at 1×, it is not done.
+
+### Manual hardware checklist
+
+- Menu previews and checkmarks are correct.
+- Switching scenes mid-walk does not reset the cat or drop input.
+- Selection survives quit/relaunch and sleep/wake.
+- Petting, calling, chasing, Esc, hide/show still work.
+- 20-sample `top` run per scene; record CPU, footprint, threads.
+
+---
+
+## 9. Milestones
+
+### M5 — Cat and meadow polish
+
+- [ ] M5.1 Rebuild standing/walking as a four-paw side rig; keep the sit.
+- [ ] M5.2 Add turn, ear flick, yawn, footfall dust; tune gait.
+- [ ] M5.3 Layer the meadow: pond, path, fence, log, cottage, wildflowers.
+- [ ] M5.4 Add bluebird, butterfly, bee, snail, koi, dandelion seeds.
+- [ ] M5.5 Snapshot review at 1×/2×, tests, performance measurement.
+
+**Done when:** the cat reads as a cat in motion and the meadow has depth
+without losing the cat as the focal point.
+
+### M6 — Scene and companion packs
+
+- [ ] M6.1 Introduce `SceneStyle`, `SceneCatalog`, `WorldSelection` with no
+      visual change.
+- [ ] M6.2 Add Autumn Hollow, Snowfall Pines, Seaside Dusk one at a time.
+- [ ] M6.3 Introduce `PetCharacter`, shared quadruped rig, Pip, Miso, Biscuit.
+- [ ] M6.4 Menu submenus, previews, checkmarks, Surprise Me.
+- [ ] M6.5 Persistence, fallbacks, crossfade, caption.
+- [ ] M6.6 Snapshot matrix, tests, docs, performance for every pack.
+
+**Done when:** every scene and companion can be chosen from the menu bar,
+switches smoothly, and survives relaunch within budget.
+
+### M7 — Release polish
+
+- [ ] README with scene/companion gallery and selector instructions.
+- [ ] ARCHITECTURE and DESIGN docs.
+- [ ] CHANGELOG 0.2.0 and CONTRIBUTING.
+- [ ] Final naming, warnings, dead-code pass.
+- [ ] 0.2.0 tag and release notes.
+
+---
+
+## 10. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Side-view cat reads as a dog or ferret | Oversized round head, short muzzle, high tail, cat ears; review silhouette at 1× with no colour |
+| Side walk to front sit pops | 0.15 s turn/settle frame, dust puff; keep the sit the user already likes |
+| Meadow becomes cluttered | Composition zones, 26 px cat bubble, contrast budget, 1× review |
+| Scene packs fork the renderer | Shared `ScenePainter` seams and palette keyframes; catalogue additions only |
+| Characters become palette swaps | Morphology hooks, distinct ears/tails/accessories/gaits, silhouette test |
+| Performance regresses | Per-scene 20-sample measurement, static-layer cache, budget gate |
+| Menu previews slow opening | Render at menu open, cache per selection, 44 × 14 and 24 × 16 only |
+| Older state files break | Optional IDs with validated fallbacks; migration test |
+
+---
+
+## 11. Decisions locked for this pass
+
+1. **Four paws, three-quarter side view.** The front-facing biped is retired.
+2. **Keep the front-facing sit.** It was explicitly liked; add a transition.
+3. **No audio, no network, no new permissions.** The scene stays local and quiet.
+4. **Menu bar is the picker.** No settings window; the Touch Bar stays a stage.
+5. **Four scenes and four companions ship first.** Lantern Street and Clover
+   the bunny are stretch goals, not launch blockers.
+6. **Polish before packs.** M5 must be accepted before M6 starts.

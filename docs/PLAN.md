@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M3 complete · **Version:** 0.1.0
+**Status:** M3 complete · M4 docs in progress · v0.2 planned · **Version:** 0.1.0
 
 ---
 
@@ -49,14 +49,19 @@ The scene adapts to the local time of day: dawn, daylight with drifting
 clouds, golden hour, sunset, and a night sky with stars, a moon, and
 fireflies. The cat sleeps sooner at night.
 
-The art is deliberately chibi: the kitten faces the viewer with a wide head,
-big green eyes, a red collar, and a tail carried high. The meadow is anchored
-by a windswept cherry tree with one long left limb, layered blossom clumps,
-and petals that drift on a multi-frequency breeze rather than falling in a
-straight line.
+The art is deliberately chibi: the kitten has a wide head, big green eyes, a
+red collar, and a tail carried high. The meadow is anchored by a windswept
+cherry tree with one long left limb, layered blossom clumps, and petals that
+drift on a multi-frequency breeze rather than falling in a straight line.
+
+The 0.2 pass, planned in [ROADMAP.md](ROADMAP.md), rebuilds standing and
+walking as a four-paw side rig so the cat stops reading as a person in a cat
+suit, keeps the front-facing sit, adds depth and ambient life to the meadow,
+then introduces menu-selected scene and companion packs.
 
 The menu bar item (🐾) shows happiness, toggles the bar, toggles the Esc key,
 and quits. Happiness, total pets, and last-seen time persist across launches.
+v0.2 adds the active scene and companion to the same menu.
 
 ### Safety and courtesy
 
@@ -87,6 +92,7 @@ TouchPetKit   pure logic + rendering (no AppKit)
   CatSprite, CatPose          procedural pixel cat
   Particle                    hearts and Zzz
   PetBrain                    testable state machine + happiness model
+  (v0.2) SceneCatalog, PetCatalog, shared quadruped rig, scene painters
 TouchPet (app)
   AppDelegate, TouchBarHost   NSApplication, private Touch Bar presentation
   StageView                   NSView that presents frames and handles touches
@@ -188,6 +194,40 @@ quits cleanly, restoring the normal Touch Bar.
 **Done when:** a stranger can clone, build, install, and understand the
 project without asking questions.
 
+### M5 — Cat and meadow polish (v0.2)
+
+- [ ] Rebuild standing and walking as a four-paw side rig; keep the sit
+- [ ] Add turn, ear flick, yawn, and footfall dust; tune the gait
+- [ ] Layer the meadow: pond, path, fence, log, cottage, wildflowers
+- [ ] Add bluebird, butterfly, bee, snail, koi, and dandelion seeds
+- [ ] Snapshot review at 1×/2×, tests, performance measurement
+
+**Done when:** the cat reads as a cat in motion and the meadow has depth
+without losing the cat as the focal point.
+
+### M6 — Scene and companion packs (v0.2)
+
+- [ ] Introduce scene and character catalogues with no visual change
+- [ ] Add Autumn Hollow, Snowfall Pines, and Seaside Dusk
+- [ ] Add a shared quadruped rig with Pip, Miso, and Biscuit
+- [ ] Menu submenus with previews, checkmarks, and Surprise Me
+- [ ] Persistence, fallbacks, crossfade, and caption
+- [ ] Snapshot matrix, tests, docs, and performance per pack
+
+**Done when:** every scene and companion can be chosen from the menu bar,
+switches smoothly, and survives relaunch within budget.
+
+### M7 — Release polish (v0.2)
+
+- [ ] README with the scene/companion gallery and selector instructions
+- [ ] ARCHITECTURE and DESIGN docs
+- [ ] CHANGELOG 0.2.0 and CONTRIBUTING
+- [ ] Final naming, warnings, and dead-code pass
+- [ ] 0.2.0 tag and release notes
+
+**Done when:** a stranger can pick a scene and companion, understand how the
+packs work, and judge the app from the README alone.
+
 ---
 
 ## 5. Risks and mitigations
@@ -198,7 +238,7 @@ project without asking questions.
 | Direct touches not delivered to the item view | Fallback to `.direct` gesture recognizers (same approach Finbar uses) |
 | Esc key requires Accessibility trust | Explain once, link to Settings, keep the key visible and harmless if denied |
 | Control Strip disappears or resets | Re-assert presence on launch, wake, and a 30 s timer |
-| Item clipped by the Control Strip | Reserve the right 240 pt of the canvas for the cat's roaming area |
+| Item clipped by the Control Strip | Keep the left 66 pt clear of the Esc key and the right 34 pt clear of the rounded end |
 | OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
 | Battery | 30 fps CPU canvas measured at ~4.9 % CPU and a 12 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
 
@@ -210,5 +250,6 @@ project without asking questions.
    command line, no `.xcodeproj` churn, tests included.
 3. **Private API only where unavoidable.** Presentation and Control Strip
    presence; everything else is public AppKit/CoreGraphics.
-4. **One scene, no settings window.** The menu bar is enough for v0.1.
+4. **Menu bar is the only control surface.** v0.1 shipped one scene; v0.2
+   adds scene and companion selection there, still with no settings window.
 5. **Local-first.** No network entitlement, no telemetry, no crash upload.
