@@ -33,10 +33,11 @@ public struct PetBrain: Sendable {
     private var petCooldown: Double = 0
     private var rng: SplitMix64
 
-    // Keep clear of the escape key on the left and the Control Strip on the
-    // right, which is outside the visible app region on some macOS versions.
+    // Keep clear of the escape key on the left and the rounded ends of the
+    // app region on the right. The stage is sized to the visible area, so the
+    // right margin only needs to fit half a cat plus a little air.
     private static let leftMargin = 66.0
-    private static let rightReserve = 240.0
+    private static let rightReserve = 34.0
     private static let maximumParticles = 48
     private static let maximumTick: Double = 0.25
 

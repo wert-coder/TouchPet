@@ -20,7 +20,7 @@ struct PetBrainTests {
     @Test("the cat starts inside the visible meadow")
     func startPositionClamped() {
         #expect(PetBrain(x: -500, width: 1000).x >= 66)
-        #expect(PetBrain(x: 5000, width: 1000).x == 760)
+        #expect(PetBrain(x: 5000, width: 1000).x == 966)
     }
 
     @Test("tapping the meadow sends the cat there")
@@ -39,8 +39,10 @@ struct PetBrainTests {
     func boundaries() {
         var brain = PetBrain(x: 300, width: 1000)
         brain.walk(to: 5000)
-        advance(&brain, seconds: 12)
-        #expect(brain.x == 760)
+        advance(&brain, seconds: 16)
+        #expect(brain.x == 966)
+        advance(&brain, seconds: 30)
+        #expect(brain.x >= 66 && brain.x <= 966)
     }
 
     @Test("petting raises happiness, counts strokes, and spawns hearts")

@@ -41,7 +41,7 @@ Minimum macOS 13 (Ventura).
 | Drag across the cat | Continuous petting |
 | Tap the ground | Cat trots to that spot |
 | Drag along the bar | Cat chases your finger |
-| Tap the `esc` key | Sends a real Escape key press |
+| Tap the optional `esc` keycap | Sends a real Escape key press (off by default when the Mac has a physical Esc) |
 | Leave it alone | Sits (~20 s), then curls up and sleeps (~80 s) with drifting Zzz |
 | Come back after hours | Greeting hearts and a happier cat |
 
@@ -54,9 +54,10 @@ and quits. Happiness, total pets, and last-seen time persist across launches.
 
 ### Safety and courtesy
 
-- An `esc` keycap is drawn on the left edge so the Touch Bar never leaves
-  the user without Escape. It needs macOS Accessibility permission to post
-  the key event; the app explains this once.
+- An optional `esc` keycap can be drawn on the left edge for older Touch Bar
+  Macs that have no physical Escape key. It is off by default on models with
+  a hardware Esc, and needs macOS Accessibility permission to post the key
+  event. The app explains this only when the keycap is enabled and pressed.
 - The system close box is suppressed; the scene can be hidden and restored
   from the menu bar or the Control Strip paw.
 - Everything is local. Nothing leaves the machine.
@@ -91,10 +92,11 @@ TouchPet (app)
 
 ### Rendering
 
-One CPU-side RGBA canvas per frame at 1 pt per art pixel (about 1000×30),
-composed from primitives, converted to a `CGImage`, drawn with nearest
-neighbour interpolation at 30 fps. Deterministic pseudo-randomness keeps
-stars, grass, and fireflies stable between frames.
+One CPU-side RGBA canvas per frame at 1 pt per art pixel (620×30 on the
+reference 13-inch MacBook Pro, the usable app region beside the Control
+Strip), composed from primitives, converted to a `CGImage`, and handed to a
+`CALayer` with nearest-neighbour scaling at 30 fps. Deterministic
+pseudo-randomness keeps stars, grass, and fireflies stable between frames.
 
 Why not layers or a GIF? The scene is procedural (clock, particles,
 behaviour), and a flat buffer keeps pixel art crisp and animation simple.
@@ -162,7 +164,7 @@ pixel-crisp at 2× device scale.
 
 - [ ] Touch Bar presentation, Control Strip paw, close-box suppression
 - [ ] Raw direct-touch handling with tap, drag, and petting semantics
-- [ ] Esc keycap via CGEvent with Accessibility guidance
+- [ ] Optional Esc keycap via CGEvent with Accessibility guidance
 - [ ] Menu bar: happiness, show/hide, Esc toggle, About, Quit
 - [ ] Persistence and greeting after absence
 

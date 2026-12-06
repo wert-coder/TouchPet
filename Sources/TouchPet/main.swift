@@ -1,9 +1,10 @@
+import AppKit
 import Foundation
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
 if arguments.contains("--version") {
-    print("TouchPet 0.1.0")
+    print("TouchPet \(TouchPetInfo.version)")
     exit(0)
 }
 
@@ -35,5 +36,8 @@ if let flagIndex = arguments.firstIndex(of: "--snapshot") {
     exit(0)
 }
 
-// The AppKit shell lands in milestone M3.
-print("TouchPet 0.1.0 — the Touch Bar stage arrives with milestone M3.")
+let application = NSApplication.shared
+let delegate = AppDelegate()
+application.delegate = delegate
+application.setActivationPolicy(.accessory)
+application.run()

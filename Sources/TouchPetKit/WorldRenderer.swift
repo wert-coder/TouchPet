@@ -27,7 +27,7 @@ public struct SceneOptions: Sendable {
         width: Int = 1000,
         hour: Double = 12,
         time: Double = 0,
-        showEscapeKey: Bool = true,
+        showEscapeKey: Bool = false,
         escapePressed: Bool = false
     ) {
         self.width = width
