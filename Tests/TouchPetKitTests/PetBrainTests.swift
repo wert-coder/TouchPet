@@ -134,6 +134,55 @@ struct PetBrainTests {
         #expect(brain.catPose().turn == 0)
     }
 
+    @Test("the cat flicks an ear while it waits")
+    func earFlick() {
+        var brain = PetBrain(x: 300)
+        var sawFlick = false
+        for _ in 0..<100 {
+            advance(&brain, seconds: 0.1)
+            if brain.catPose().earFlick > 0.5 {
+                sawFlick = true
+                break
+            }
+        }
+        #expect(sawFlick)
+    }
+
+    @Test("sitting has a settle frame and a yawn")
+    func settleAndYawn() {
+        var brain = PetBrain(x: 300)
+        var sawSettle = false
+        var sawYawn = false
+        for _ in 0..<900 {
+            advance(&brain, seconds: 0.1)
+            let pose = brain.catPose()
+            if brain.mood == .sitting, pose.settle > 0.5 {
+                sawSettle = true
+            }
+            if pose.yawning {
+                sawYawn = true
+            }
+            if sawSettle, sawYawn { break }
+        }
+        #expect(sawSettle)
+        #expect(sawYawn)
+    }
+
+    @Test("walking kicks up footfall dust")
+    func footfallDust() {
+        var brain = PetBrain(x: 300)
+        brain.walk(to: 600)
+        var sawDust = false
+        for _ in 0..<60 {
+            advance(&brain, seconds: 0.1)
+            if brain.particles.contains(where: { $0.kind == .dust }) {
+                sawDust = true
+                break
+            }
+        }
+        #expect(sawDust)
+    }
+
     @Test("greeting adds hearts and a little happiness")
     func greeting() {
         var brain = PetBrain(happiness: 0.5)

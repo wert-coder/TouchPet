@@ -112,6 +112,24 @@ struct CatSpriteTests {
         #expect(CatSprite.render(CatPose()) != CatSprite.render(turning))
     }
 
+    @Test("ear flick, yawn, and settle change the sprite")
+    func expressionDetails() {
+        var flick = CatPose()
+        flick.earFlick = 1
+        var yawn = CatPose()
+        yawn.yawning = true
+        var settling = CatPose()
+        settling.sitting = true
+        settling.settle = 1
+
+        #expect(CatSprite.render(flick) != CatSprite.render(CatPose()))
+        #expect(CatSprite.render(yawn) != CatSprite.render(CatPose()))
+
+        var sitting = CatPose()
+        sitting.sitting = true
+        #expect(CatSprite.render(settling) != CatSprite.render(sitting))
+    }
+
     @Test("chase speed pulls the ears back")
     func runningPoseDiffers() {
         var running = CatPose()

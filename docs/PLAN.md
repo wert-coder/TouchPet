@@ -197,10 +197,10 @@ project without asking questions.
 ### M5 — Cat and meadow polish (v0.2)
 
 - [x] Rebuild standing and walking as a four-paw side rig; keep the sit
-- [ ] Add turn, ear flick, yawn, and footfall dust; tune the gait
+- [x] Add turn, ear flick, yawn, and footfall dust; tune the gait
 - [x] Layer the meadow: pond, path, fence, log, cottage, wildflowers
 - [x] Add bluebird, butterfly, bee, snail, koi, and dandelion seeds
-- [ ] Snapshot review at 1×/2×, tests, performance measurement
+- [x] Snapshot review at 1×/2×, tests, performance measurement
 
 **Done when:** the cat reads as a cat in motion and the meadow has depth
 without losing the cat as the focal point.
@@ -240,7 +240,7 @@ packs work, and judge the app from the README alone.
 | Control Strip disappears or resets | Re-assert presence on launch, wake, and a 30 s timer |
 | Item clipped by the Control Strip | Keep the left 66 pt clear of the Esc key and the right 34 pt clear of the rounded end |
 | OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
-| Battery | 30 fps CPU canvas measured at ~4.9 % CPU and a 12 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
+| Battery | 30 fps CPU canvas measured at ~4.5 % CPU and a 13 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
 
 ## 6. Decisions (ADR-lite)
 

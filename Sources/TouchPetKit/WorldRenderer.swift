@@ -69,7 +69,7 @@ public enum WorldRenderer {
         drawShadow(&canvas, palette: palette, catX: state.catX)
         drawCat(&canvas, state: state)
         drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
-        drawParticles(&canvas, particles: state.particles)
+        drawParticles(&canvas, palette: palette, particles: state.particles)
         drawForegroundGrass(&canvas, palette: palette, time: options.time, width: width)
 
         if options.showEscapeKey {
@@ -1226,7 +1226,11 @@ public enum WorldRenderer {
         canvas.blit(sprite, x: left, y: top, flipped: state.catPose.facing < 0)
     }
 
-    private static func drawParticles(_ canvas: inout Canvas, particles: [Particle]) {
+    private static func drawParticles(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        particles: [Particle]
+    ) {
         for particle in particles where particle.isAlive {
             let x = Int(particle.x.rounded())
             let y = Int(particle.y.rounded())
@@ -1235,6 +1239,15 @@ public enum WorldRenderer {
                 drawHeart(&canvas, x: x, y: y, faded: particle.progress > 0.6)
             case .zzz:
                 PixelFont.draw("z", into: &canvas, x: x, y: y, scale: 1, color: RGB(hex: 0xB9C6F2))
+            case .dust:
+                let color = RGB(hex: 0xD9C7A6)
+                    .mixed(with: palette.skyMid, amount: palette.nightness * 0.55)
+                let fade = 1 - particle.progress
+                canvas.blendPixel(x, y, color: color, amount: 0.4 + fade * 0.45)
+                canvas.blendPixel(x, y - 1, color: color, amount: fade * 0.22)
+                if particle.progress < 0.5 {
+                    canvas.blendPixel(x + 1, y, color: color, amount: fade * 0.34)
+                }
             }
         }
     }

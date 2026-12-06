@@ -34,6 +34,12 @@ public struct PetBrain: Sendable {
     private var zzzCountdown: Double = 0
     private var petCooldown: Double = 0
     private var turnRemaining: Double = 0
+    private var earFlickCountdown: Double = 3
+    private var earFlickRemaining: Double = 0
+    private var yawnCountdown: Double = 0
+    private var yawnRemaining: Double = 0
+    private var settleRemaining: Double = 0
+    private var previousWalkPhase: Double = 0
     private var rng: SplitMix64
 
     // Keep clear of the escape key on the left and the rounded ends of the
@@ -44,6 +50,9 @@ public struct PetBrain: Sendable {
     private static let maximumParticles = 48
     private static let maximumTick: Double = 0.25
     private static let turnDuration: Double = 0.18
+    private static let earFlickDuration: Double = 0.24
+    private static let yawnDuration: Double = 0.9
+    private static let settleDuration: Double = 0.22
 
     public init(
         x: Double = 320,
@@ -78,6 +87,9 @@ public struct PetBrain: Sendable {
         pose.tailSway = sin(animationTime * swaySpeed + x * 0.015) * swayAmount
         pose.turn = turnRemaining / Self.turnDuration
         pose.running = speed > 80
+        pose.earFlick = earFlickRemaining / Self.earFlickDuration
+        pose.yawning = yawnRemaining > 0
+        pose.settle = min(1, settleRemaining / Self.settleDuration)
 
         switch mood {
         case .sleeping:
@@ -108,10 +120,15 @@ public struct PetBrain: Sendable {
         sinceInteraction += dt
         petCooldown = max(0, petCooldown - dt)
         turnRemaining = max(0, turnRemaining - dt)
+        earFlickRemaining = max(0, earFlickRemaining - dt)
+        yawnRemaining = max(0, yawnRemaining - dt)
+        settleRemaining = max(0, settleRemaining - dt)
 
         updateBlink(deltaTime: dt)
+        updateEarFlick(deltaTime: dt)
         updateWalk(deltaTime: dt)
         updateMood(deltaTime: dt, isNight: isNight)
+        updateIdleDetails(deltaTime: dt)
         updateParticles(deltaTime: dt)
         updateSleepParticles(deltaTime: dt)
     }
@@ -123,6 +140,15 @@ public struct PetBrain: Sendable {
             blinkCountdown = rng.double(in: 2.4...5.6)
         }
         blinkRemaining = max(0, blinkRemaining - deltaTime)
+    }
+
+    private mutating func updateEarFlick(deltaTime: Double) {
+        guard mood != .sleeping else { return }
+        earFlickCountdown -= deltaTime
+        if earFlickCountdown <= 0 {
+            earFlickRemaining = Self.earFlickDuration
+            earFlickCountdown = rng.double(in: 3...8)
+        }
     }
 
     private mutating func updateWalk(deltaTime: Double) {
@@ -158,7 +184,17 @@ public struct PetBrain: Sendable {
 
         // A longer stride at higher speed keeps the paws from paddling.
         let stride = 26 + min(24, speed * 0.12)
+        let previousPhase = previousWalkPhase
         walkPhase = (walkPhase + step / stride).truncatingRemainder(dividingBy: 1)
+
+        // Two footfalls per stride: one at the half, one on the wrap. Dust is
+        // short-lived and capped by the shared particle budget.
+        let crossedHalf = previousPhase < 0.5 && walkPhase >= 0.5
+        let wrapped = walkPhase < previousPhase
+        if crossedHalf || wrapped {
+            spawnDust()
+        }
+        previousWalkPhase = walkPhase
     }
 
     private mutating func updateMood(deltaTime: Double, isNight: Bool) {
@@ -185,6 +221,9 @@ public struct PetBrain: Sendable {
             }
             if sinceInteraction >= sitAfter, mood == .idle {
                 mood = .sitting
+                settleRemaining = Self.settleDuration
+                yawnCountdown = rng.double(in: 5...9)
+                spawnDust()
             }
         }
 
@@ -196,6 +235,16 @@ public struct PetBrain: Sendable {
                 startWalk(to: x + distance * direction, speed: rng.double(in: 20...30))
                 wanderCountdown = rng.double(in: 4...9)
             }
+        }
+    }
+
+    private mutating func updateIdleDetails(deltaTime: Double) {
+        guard mood == .sitting else { return }
+        guard yawnRemaining == 0 else { return }
+        yawnCountdown -= deltaTime
+        if yawnCountdown <= 0 {
+            yawnRemaining = Self.yawnDuration
+            yawnCountdown = rng.double(in: 14...22)
         }
     }
 
@@ -309,6 +358,21 @@ public struct PetBrain: Sendable {
         acceleration = speed > 80 ? 720 : 260
         setFacing(clamped >= x ? 1 : -1)
         mood = .walking
+    }
+
+    private mutating func spawnDust() {
+        let footX = x - Double(facing) * 16
+        append(
+            Particle(
+                kind: .dust,
+                x: footX + rng.double(in: -2...2),
+                y: 25,
+                velocityX: -Double(facing) * rng.double(in: 2...6),
+                velocityY: rng.double(in: -4...(-1)),
+                lifetime: 0.42,
+                phase: rng.double(in: 0...6.283)
+            )
+        )
     }
 
     private mutating func spawnHearts(count: Int) {

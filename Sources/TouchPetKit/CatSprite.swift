@@ -24,6 +24,12 @@ public struct CatPose: Equatable, Sendable {
     public var turn: Double = 0
     /// True at chase speed. Pulls the ears back and lengthens the stride.
     public var running = false
+    /// `1` while one ear twitches; `0` at rest.
+    public var earFlick: Double = 0
+    /// True during the short wake-up yawn.
+    public var yawning = false
+    /// `1` at the start of a sit, easing to `0` as the cat settles.
+    public var settle: Double = 0
 
     public init() {}
 }
@@ -94,9 +100,11 @@ public enum CatSprite {
         drawSideHead(
             &canvas,
             top: 4 + bob + squash,
-            eyes: pose.eyes,
+            eyes: pose.yawning ? .closed : pose.eyes,
             squash: squash,
-            running: pose.running
+            running: pose.running,
+            earFlick: pose.earFlick > 0.5,
+            yawning: pose.yawning
         )
         drawSideCollar(&canvas, headTop: 4 + bob + squash, squash: squash)
     }
@@ -112,8 +120,16 @@ public enum CatSprite {
         canvas.fill(PixelRect(x: 13, y: 14, width: 4, height: 4), color: fur)
         canvas.fillEllipse(in: PixelRect(x: 12, y: 14, width: 6, height: 4), color: cream)
 
-        drawHead(&canvas, top: 4, eyes: pose.eyes, lean: 0)
-        drawCollar(&canvas, top: 4, lean: 0)
+        let settle = pose.settle > 0.4 ? 1 : 0
+        drawHead(
+            &canvas,
+            top: 4 + settle,
+            eyes: pose.yawning ? .closed : pose.eyes,
+            lean: 0,
+            earFlick: pose.earFlick > 0.5,
+            yawning: pose.yawning
+        )
+        drawCollar(&canvas, top: 4 + settle, lean: 0)
 
         // Orange front legs with cream socks, separated by fur-dark seams so
         // they stay distinct from the torso at 1×.
@@ -240,18 +256,22 @@ public enum CatSprite {
         top: Int,
         eyes: CatPose.Eyes,
         squash: Int,
-        running: Bool
+        running: Bool,
+        earFlick: Bool,
+        yawning: Bool
     ) {
         let hx = 19 + squash
         let earLean = running ? -1 : 0
+        let flick = earFlick ? 1 : 0
 
-        // Ears first, so the head covers their base.
+        // Ears first, so the head covers their base. A flick slides the near
+        // ear outward by a pixel for two or three frames.
         canvas.setPixel(hx + 2 + earLean, top - 3, color: fur)
         canvas.fill(PixelRect(x: hx + 1, y: top - 2, width: 3, height: 2), color: fur)
         canvas.setPixel(hx + 2, top - 2, color: pink)
-        canvas.setPixel(hx + 10 + earLean, top - 3, color: fur)
-        canvas.fill(PixelRect(x: hx + 9, y: top - 2, width: 3, height: 2), color: fur)
-        canvas.setPixel(hx + 10, top - 2, color: pink)
+        canvas.setPixel(hx + 10 + earLean + flick, top - 3, color: fur)
+        canvas.fill(PixelRect(x: hx + 9 + flick, y: top - 2, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 10 + flick, top - 2, color: pink)
 
         // Rounded head, a little wider than tall.
         canvas.fill(PixelRect(x: hx + 3, y: top, width: 8, height: 1), color: fur)
@@ -278,9 +298,12 @@ public enum CatSprite {
 
         drawSideEyes(&canvas, eyes: eyes, headX: hx, top: top)
 
-        // Pink nose, tiny mouth, open smile when petted.
+        // Pink nose, tiny mouth, open smile when petted, wide yawn on waking.
         canvas.fill(PixelRect(x: hx + 8, y: top + 6, width: 2, height: 1), color: pink)
-        if eyes == .happy {
+        if yawning {
+            canvas.fill(PixelRect(x: hx + 7, y: top + 7, width: 4, height: 2), color: mouth)
+            canvas.fill(PixelRect(x: hx + 8, y: top + 8, width: 2, height: 1), color: pink)
+        } else if eyes == .happy {
             canvas.fill(PixelRect(x: hx + 7, y: top + 7, width: 4, height: 1), color: mouth)
             canvas.fill(PixelRect(x: hx + 8, y: top + 8, width: 2, height: 1), color: pink)
         } else {
@@ -343,17 +366,20 @@ public enum CatSprite {
         _ canvas: inout Canvas,
         top: Int,
         eyes: CatPose.Eyes,
-        lean: Int
+        lean: Int,
+        earFlick: Bool,
+        yawning: Bool
     ) {
         let hx = 8 + lean
+        let flick = earFlick ? 1 : 0
 
         // Ears first, so the head covers their base.
         canvas.setPixel(hx + 1, top - 2, color: fur)
         canvas.fill(PixelRect(x: hx, y: top - 1, width: 3, height: 2), color: fur)
         canvas.setPixel(hx + 1, top - 1, color: pink)
-        canvas.setPixel(hx + 11, top - 2, color: fur)
-        canvas.fill(PixelRect(x: hx + 10, y: top - 1, width: 3, height: 2), color: fur)
-        canvas.setPixel(hx + 11, top - 1, color: pink)
+        canvas.setPixel(hx + 11 + flick, top - 2, color: fur)
+        canvas.fill(PixelRect(x: hx + 10 + flick, y: top - 1, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 11 + flick, top - 1, color: pink)
 
         // Rounded head.
         canvas.fill(PixelRect(x: hx + 2, y: top, width: 10, height: 1), color: fur)
@@ -370,10 +396,13 @@ public enum CatSprite {
 
         drawEyes(&canvas, eyes: eyes, headX: hx, top: top)
 
-        // Cream muzzle, pink nose, tiny mouth.
+        // Cream muzzle, pink nose, tiny mouth or a wide waking yawn.
         canvas.fillEllipse(in: PixelRect(x: hx + 3, y: top + 5, width: 8, height: 4), color: cream)
         canvas.fill(PixelRect(x: hx + 6, y: top + 6, width: 2, height: 1), color: pink)
-        if eyes == .happy {
+        if yawning {
+            canvas.fill(PixelRect(x: hx + 5, y: top + 7, width: 4, height: 2), color: mouth)
+            canvas.fill(PixelRect(x: hx + 6, y: top + 8, width: 2, height: 1), color: pink)
+        } else if eyes == .happy {
             canvas.fill(PixelRect(x: hx + 5, y: top + 7, width: 4, height: 1), color: mouth)
             canvas.setPixel(hx + 6, top + 8, color: pink)
             canvas.setPixel(hx + 7, top + 8, color: pink)

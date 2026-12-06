@@ -5,6 +5,7 @@ public struct Particle: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case heart
         case zzz
+        case dust
     }
 
     public let kind: Kind
