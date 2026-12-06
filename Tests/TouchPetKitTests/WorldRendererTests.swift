@@ -70,6 +70,44 @@ struct WorldRendererTests {
         #expect(differences > 200)
     }
 
+    @Test("the cherry tree carries blossom colour in the daytime")
+    func cherryTreeBlossoms() {
+        let canvas = WorldRenderer.render(
+            state: SceneState(catX: 20),
+            options: SceneOptions(width: 620, hour: 10.5, time: 4)
+        )
+        var blossomPixels = 0
+        for y in 0..<15 {
+            for x in 465..<620 {
+                guard let color = canvas.color(atX: x, y: y) else { continue }
+                let red = Int(color.red)
+                if red > 180, red > Int(color.green) + 25, red > Int(color.blue) + 15 {
+                    blossomPixels += 1
+                }
+            }
+        }
+        #expect(blossomPixels > 100)
+    }
+
+    @Test("petals move between frames")
+    func fallingPetalsAnimate() {
+        let first = WorldRenderer.render(
+            state: SceneState(catX: 20),
+            options: SceneOptions(width: 620, hour: 10.5, time: 4)
+        )
+        let second = WorldRenderer.render(
+            state: SceneState(catX: 20),
+            options: SceneOptions(width: 620, hour: 10.5, time: 4.3)
+        )
+        var differences = 0
+        for y in 8..<24 {
+            for x in 470..<570 where first.color(atX: x, y: y) != second.color(atX: x, y: y) {
+                differences += 1
+            }
+        }
+        #expect(differences > 0)
+    }
+
     @Test("the night sky has bright points away from the escape key")
     func nightLights() {
         let night = WorldRenderer.render(
