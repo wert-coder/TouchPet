@@ -1,0 +1,206 @@
+# TouchPet — Build Plan
+
+A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
+meadow that follows the real clock (day, dusk, night with fireflies), reacts
+to touch, and keeps you company while you work.
+
+**Status:** M0 in progress · **Version:** 0.1.0
+
+---
+
+## 1. Product
+
+### Goals
+
+- A living pixel scene on the Touch Bar: not a widget, a place.
+- Direct, tactile interaction: tap the ground to call the cat, stroke it to
+  make it purr, ignore it and it falls asleep.
+- Beautiful at a glance, readable in a 30 pt strip, and cheap to run
+  (≤ 5 % CPU on an M1).
+- Own the whole stack: Swift + AppKit, no third-party runtime dependency.
+
+### Non-goals (v0.1)
+
+- No App Store distribution (the Touch Bar takeover uses private APIs).
+- No accounts, network, telemetry, or analytics.
+- No configuration UI beyond the menu bar. The scene is the product.
+- No Windows/Linux support. Touch Bar Macs only.
+
+### Target hardware
+
+MacBook Pro with Touch Bar (2016–2022), built and tested on Apple silicon.
+Minimum macOS 13 (Ventura).
+
+---
+
+## 2. Experience
+
+| Input | Result |
+| --- | --- |
+| Tap the cat | Petting: happy eyes, floating hearts, happiness +4 % |
+| Drag across the cat | Continuous petting |
+| Tap the ground | Cat trots to that spot |
+| Drag along the bar | Cat chases your finger |
+| Tap the `esc` key | Sends a real Escape key press |
+| Leave it alone | Sits (~20 s), then curls up and sleeps (~80 s) with drifting Zzz |
+| Come back after hours | Greeting hearts and a happier cat |
+
+The scene adapts to the local time of day: dawn, daylight with drifting
+clouds, golden hour, sunset, and a night sky with stars, a moon, and
+fireflies. The cat sleeps sooner at night.
+
+The menu bar item (🐾) shows happiness, toggles the bar, toggles the Esc key,
+and quits. Happiness, total pets, and last-seen time persist across launches.
+
+### Safety and courtesy
+
+- An `esc` keycap is drawn on the left edge so the Touch Bar never leaves
+  the user without Escape. It needs macOS Accessibility permission to post
+  the key event; the app explains this once.
+- The system close box is suppressed; the scene can be hidden and restored
+  from the menu bar or the Control Strip paw.
+- Everything is local. Nothing leaves the machine.
+
+---
+
+## 3. Engineering
+
+### Stack
+
+Swift 6.4 (language mode 5), SwiftPM, AppKit, CoreGraphics, ImageIO, os.
+No external packages. Built with the Xcode Command Line Tools; Xcode is not
+required.
+
+### Modules
+
+```
+TouchPetKit   pure logic + rendering (no AppKit)
+  RGB, Canvas, PixelFont      pixel buffer and drawing primitives
+  Palette, WorldRenderer      time-of-day world scene
+  CatSprite, CatPose          procedural pixel cat
+  Particle                    hearts and Zzz
+  PetBrain                    testable state machine + happiness model
+TouchPet (app)
+  AppDelegate, TouchBarHost   NSApplication, private Touch Bar presentation
+  StageView                   NSView that presents frames and handles touches
+  MenuBarController           status item UI
+  EscapeKey                   CGEvent synthesis + Accessibility prompt
+  StateStore                  JSON persistence
+  Snapshot                    offscreen PNG renders for docs and QA
+```
+
+### Rendering
+
+One CPU-side RGBA canvas per frame at 1 pt per art pixel (about 1000×30),
+composed from primitives, converted to a `CGImage`, drawn with nearest
+neighbour interpolation at 30 fps. Deterministic pseudo-randomness keeps
+stars, grass, and fireflies stable between frames.
+
+Why not layers or a GIF? The scene is procedural (clock, particles,
+behaviour), and a flat buffer keeps pixel art crisp and animation simple.
+
+### Touch Bar integration
+
+The app takes over the app region of the Touch Bar with the private calls
+used by Pock, MTMR, and Finbar:
+
+- `+[NSTouchBar presentSystemModalTouchBar:placement:systemTrayItemIdentifier:]`
+- `+[NSTouchBarItem addSystemTrayItem:]` + `DFRElementSetControlStripPresenceForIdentifier`
+- `+[NSTouchBar dismissSystemModalTouchBar:]`
+- `DFRSystemModalShowsCloseBoxWhenFrontMost`
+
+All lookups are guarded at runtime. If the symbols disappear, the app shows
+a clear alert instead of crashing. This code lives in one file so a future
+macOS can be supported by changing one adapter.
+
+### Quality gates
+
+- `swift test` — unit tests for canvas primitives, palette interpolation,
+  the pet brain, and scene invariants.
+- `make snapshots` — renders day, dusk, night, sleeping, and petting PNGs
+  for visual review; they double as README screenshots.
+- Manual checklist on hardware: presentation, Esc, petting, chasing,
+  sleep, wake, hide/show, login items, quit cleanup.
+
+### Persistence
+
+`~/Library/Application Support/TouchPet/state.json` stores happiness, total
+pets, and last seen. No other files are written.
+
+---
+
+## 4. Milestones
+
+### M0 — Foundation
+
+- [x] Git repository, package manifest, build and bundle scripts
+- [x] Product plan, license, ignore rules
+- [ ] CI-friendly `make test` target (local, no CI service yet)
+
+**Done when:** `swift build` and `make app` produce a launchable bundle.
+
+### M1 — Rendering core
+
+- [ ] RGBA canvas, rounded rects, ellipses, lines, outline dilation
+- [ ] 3×5 pixel font
+- [ ] Time-of-day palette with smooth interpolation
+- [ ] Procedural ginger cat: stand, walk, sit, sleep, happy eyes
+- [ ] World scene: sky, hills, grass, stars, moon/sun, clouds, fireflies
+
+**Done when:** snapshot renders at day/dusk/night look intentional and
+pixel-crisp at 2× device scale.
+
+### M2 — Behaviour
+
+- [ ] `PetBrain` state machine: wander, chase, pet, sit, sleep, greet
+- [ ] Hearts and Zzz particles with lifetimes
+- [ ] Deterministic RNG; all behaviour unit-tested
+
+**Done when:** `swift test` covers every transition and stays green.
+
+### M3 — App integration
+
+- [ ] Touch Bar presentation, Control Strip paw, close-box suppression
+- [ ] Raw direct-touch handling with tap, drag, and petting semantics
+- [ ] Esc keycap via CGEvent with Accessibility guidance
+- [ ] Menu bar: happiness, show/hide, Esc toggle, About, Quit
+- [ ] Persistence and greeting after absence
+
+**Done when:** the pet runs on hardware through a full day/night cycle and
+quits cleanly, restoring the normal Touch Bar.
+
+### M4 — Polish and documentation
+
+- [ ] README with screenshots, install, usage, troubleshooting
+- [ ] ARCHITECTURE and DESIGN docs
+- [ ] CHANGELOG, CONTRIBUTING
+- [ ] Snapshot gallery committed under `docs/media/`
+- [ ] Final pass: naming, comments, dead code, warnings
+
+**Done when:** a stranger can clone, build, install, and understand the
+project without asking questions.
+
+---
+
+## 5. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| Private Touch Bar APIs change | One adapter file, runtime symbol checks, clear failure alert |
+| Direct touches not delivered to the item view | Fallback to `.direct` gesture recognizers (same approach Finbar uses) |
+| Esc key requires Accessibility trust | Explain once, link to Settings, keep the key visible and harmless if denied |
+| Control Strip disappears or resets | Re-assert presence on launch, wake, and a 30 s timer |
+| Item clipped by the Control Strip | Reserve the right 240 pt of the canvas for the cat's roaming area |
+| OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
+| Battery | 30 fps CPU canvas is a few percent; timer pauses when the bar is hidden if needed |
+
+## 6. Decisions (ADR-lite)
+
+1. **CPU pixel buffer over Core Animation/GIF.** Procedural scene, crisp
+   pixels, trivial determinism, no asset pipeline.
+2. **SwiftPM + Makefile over an Xcode project.** Reproducible from the
+   command line, no `.xcodeproj` churn, tests included.
+3. **Private API only where unavoidable.** Presentation and Control Strip
+   presence; everything else is public AppKit/CoreGraphics.
+4. **One scene, no settings window.** The menu bar is enough for v0.1.
+5. **Local-first.** No network entitlement, no telemetry, no crash upload.
