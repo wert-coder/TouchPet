@@ -63,4 +63,32 @@ struct CatSpriteTests {
         second.walkPhase = 0.6
         #expect(CatSprite.render(first) != CatSprite.render(second))
     }
+
+    @Test("tail sway changes the silhouette")
+    func tailSways() {
+        var left = CatPose()
+        left.tailSway = -1.4
+        var right = CatPose()
+        right.tailSway = 1.4
+        #expect(CatSprite.render(left) != CatSprite.render(right))
+    }
+
+    @Test("sitting lowers the head and widens the base")
+    func sittingPoseIsDistinct() {
+        var sitting = CatPose()
+        sitting.sitting = true
+        let standingCanvas = CatSprite.render(CatPose())
+        let sittingCanvas = CatSprite.render(sitting)
+
+        func bottomRowInk(_ canvas: Canvas) -> Int {
+            var count = 0
+            for x in 0..<canvas.width where canvas.alpha(atX: x, y: CatSprite.baselineRow) > 0 {
+                count += 1
+            }
+            return count
+        }
+
+        #expect(standingCanvas != sittingCanvas)
+        #expect(bottomRowInk(sittingCanvas) > bottomRowInk(standingCanvas))
+    }
 }

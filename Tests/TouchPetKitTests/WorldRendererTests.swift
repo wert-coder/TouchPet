@@ -89,6 +89,30 @@ struct WorldRendererTests {
         #expect(blossomPixels > 100)
     }
 
+    @Test("the cherry tree leans left with a longer left limb")
+    func cherryTreeIsAsymmetric() {
+        let canvas = WorldRenderer.render(
+            state: SceneState(catX: 20),
+            options: SceneOptions(width: 620, hour: 10.5, time: 4)
+        )
+        let trunkX = Int((620.0 * 0.82).rounded())
+        var left = 0
+        var right = 0
+        for y in 0..<17 {
+            for x in 0..<620 {
+                guard let color = canvas.color(atX: x, y: y) else { continue }
+                let red = Int(color.red)
+                guard red > 180, red > Int(color.green) + 25, red > Int(color.blue) + 15 else { continue }
+                if x < trunkX {
+                    left += 1
+                } else {
+                    right += 1
+                }
+            }
+        }
+        #expect(left > right * 2)
+    }
+
     @Test("petals move between frames")
     func fallingPetalsAnimate() {
         let first = WorldRenderer.render(

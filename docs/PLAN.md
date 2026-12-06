@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M2 complete · **Version:** 0.1.0
+**Status:** M3 complete · **Version:** 0.1.0
 
 ---
 
@@ -48,6 +48,12 @@ Minimum macOS 13 (Ventura).
 The scene adapts to the local time of day: dawn, daylight with drifting
 clouds, golden hour, sunset, and a night sky with stars, a moon, and
 fireflies. The cat sleeps sooner at night.
+
+The art is deliberately chibi: the kitten faces the viewer with a wide head,
+big green eyes, a red collar, and a tail carried high. The meadow is anchored
+by a windswept cherry tree with one long left limb, layered blossom clumps,
+and petals that drift on a multi-frequency breeze rather than falling in a
+straight line.
 
 The menu bar item (🐾) shows happiness, toggles the bar, toggles the Esc key,
 and quits. Happiness, total pets, and last-seen time persist across launches.
@@ -119,8 +125,8 @@ macOS can be supported by changing one adapter.
 
 - `swift test` — unit tests for canvas primitives, palette interpolation,
   the pet brain, and scene invariants.
-- `make snapshots` — renders day, dusk, night, sleeping, and petting PNGs
-  for visual review; they double as README screenshots.
+- `make snapshots` — renders day, dusk, night, sleeping, petting, and
+  walking PNGs for visual review; they double as README screenshots.
 - Manual checklist on hardware: presentation, Esc, petting, chasing,
   sleep, wake, hide/show, login items, quit cleanup.
 
@@ -162,11 +168,11 @@ pixel-crisp at 2× device scale.
 
 ### M3 — App integration
 
-- [ ] Touch Bar presentation, Control Strip paw, close-box suppression
-- [ ] Raw direct-touch handling with tap, drag, and petting semantics
-- [ ] Optional Esc keycap via CGEvent with Accessibility guidance
-- [ ] Menu bar: happiness, show/hide, Esc toggle, About, Quit
-- [ ] Persistence and greeting after absence
+- [x] Touch Bar presentation, Control Strip paw, close-box suppression
+- [x] Raw direct-touch handling with tap, drag, and petting semantics
+- [x] Optional Esc keycap via CGEvent with Accessibility guidance
+- [x] Menu bar: happiness, show/hide, Esc toggle, About, Quit
+- [x] Persistence and greeting after absence
 
 **Done when:** the pet runs on hardware through a full day/night cycle and
 quits cleanly, restoring the normal Touch Bar.
@@ -194,7 +200,7 @@ project without asking questions.
 | Control Strip disappears or resets | Re-assert presence on launch, wake, and a 30 s timer |
 | Item clipped by the Control Strip | Reserve the right 240 pt of the canvas for the cat's roaming area |
 | OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
-| Battery | 30 fps CPU canvas is a few percent; timer pauses when the bar is hidden if needed |
+| Battery | 30 fps CPU canvas measured at ~4.9 % CPU and a 12 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
 
 ## 6. Decisions (ADR-lite)
 

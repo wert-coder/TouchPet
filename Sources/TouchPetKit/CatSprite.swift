@@ -23,280 +23,280 @@ public struct CatPose: Equatable, Sendable {
     public init() {}
 }
 
-/// A ginger tabby drawn procedurally into a 30×22 transparent canvas, then
-/// outlined. Keeping the cat as code (rather than a sprite sheet) makes new
-/// poses cheap and keeps the repository asset-free.
-///
-/// The proportions are deliberately kittenish: a wide head, short legs, big
-/// eye, and a tail carried high. At Touch Bar scale that reads friendlier
-/// than an anatomically correct cat.
+/// A ginger kitten drawn procedurally into a 30×21 transparent canvas, then
+/// outlined. The cat faces the viewer: a wide head, tiny body, short legs,
+/// round green eyes, and a tail carried high. At Touch Bar scale a friendly
+/// face reads better than an anatomically correct profile.
 public enum CatSprite {
     public static let width = 30
-    public static let height = 22
+    public static let height = 21
     /// The row that touches the ground when standing or sitting.
-    public static let baselineRow = 21
+    public static let baselineRow = 20
 
     public static func render(_ pose: CatPose) -> Canvas {
         var canvas = Canvas(width: width, height: height)
         if pose.sleeping {
-            drawSleeping(&canvas, pose: pose)
+            drawSleeping(&canvas)
         } else if pose.sitting {
             drawSitting(&canvas, pose: pose)
         } else {
             drawStanding(&canvas, pose: pose)
         }
         canvas.outline(color: outline)
-
-        if !pose.sleeping {
-            let headX = pose.sitting ? 14 : 15
-            let headTop = 3
-            drawWhiskers(canvas: &canvas, headX: headX, headTop: headTop)
-        }
         return canvas
     }
 
     // MARK: - Poses
 
     private static func drawStanding(_ canvas: inout Canvas, pose: CatPose) {
-        let phase = pose.moving ? pose.walkPhase : 0.25
-        // The body rises a touch on each step while the paws stay planted.
-        let bob = pose.moving && sin(phase * 2 * .pi) > 0 ? -1 : 0
-        let backLifted = pose.moving && phase < 0.5
-        let frontLifted = pose.moving && phase >= 0.5
+        let phase = pose.moving ? pose.walkPhase.truncatingRemainder(dividingBy: 1) : 0.25
+        let liftLeft = pose.moving && phase < 0.3
+        let liftRight = pose.moving && (0.55..<0.85).contains(phase)
+        // Two little hops per stride, with a one-pixel side-to-side waddle.
+        let bobbing = pose.moving && ((0.3..<0.55).contains(phase) || phase >= 0.85)
+        let bob = bobbing ? -1 : 0
+        let waddle = bobbing ? (phase < 0.55 ? -1 : 1) : 0
 
-        drawTail(canvas: &canvas, pose: pose, hipX: 9, hipY: 14 + bob)
-
-        // Far pair first, then the body, then the near pair. Four short legs
-        // make the trot readable without turning the cat into a spider.
-        drawLeg(canvas: &canvas, x: 9, lifted: backLifted, far: true)
-        drawLeg(canvas: &canvas, x: 18, lifted: frontLifted, far: true)
-
-        canvas.fillRounded(
-            PixelRect(x: 8, y: 10 + bob, width: 15, height: 9),
-            radius: 4,
-            color: fur
+        let sway = Int(pose.tailSway.rounded())
+        drawTail(
+            &canvas,
+            points: [
+                (20, 17 + bob),
+                (23, 16 + bob),
+                (25, 14 + bob),
+                (26, 12 + bob),
+                (25, 10 + bob),
+            ],
+            sway: sway,
+            rings: [2, 7]
         )
-        // Back stripes.
-        canvas.fill(PixelRect(x: 11, y: 11 + bob, width: 1, height: 2), color: stripe)
-        canvas.fill(PixelRect(x: 13, y: 10 + bob, width: 1, height: 2), color: stripe)
-        canvas.fill(PixelRect(x: 15, y: 11 + bob, width: 1, height: 1), color: stripe)
-
-        // Cream chest.
-        canvas.fillRounded(
-            PixelRect(x: 17, y: 13 + bob, width: 5, height: 5),
-            radius: 2,
-            color: cream
-        )
-
-        drawLeg(canvas: &canvas, x: 12, lifted: backLifted, far: false)
-        drawLeg(canvas: &canvas, x: 21, lifted: frontLifted, far: false)
-
-        drawHead(canvas: &canvas, pose: pose, headX: 15, headTop: 3 + bob)
-        drawCollar(canvas: &canvas, headX: 15, y: 13 + bob)
+        drawBody(&canvas, lean: waddle, liftLeft: liftLeft, liftRight: liftRight)
+        drawHead(&canvas, top: 3 + bob, eyes: pose.eyes, lean: waddle)
+        drawCollar(&canvas, top: 3 + bob, lean: waddle)
     }
 
     private static func drawSitting(_ canvas: inout Canvas, pose: CatPose) {
-        let headTop = 3
+        let sway = Int(pose.tailSway.rounded())
 
-        // Haunch, body, and tidy front legs.
-        canvas.fillRounded(PixelRect(x: 9, y: 14, width: 7, height: 7), radius: 3, color: furDark)
-        canvas.fillRounded(PixelRect(x: 11, y: 11, width: 13, height: 10), radius: 4, color: fur)
-        canvas.fillRounded(PixelRect(x: 17, y: 13, width: 5, height: 7), radius: 2, color: cream)
-        canvas.fillRounded(PixelRect(x: 18, y: 17, width: 3, height: 4), radius: 1, color: fur)
-        canvas.fill(PixelRect(x: 18, y: 20, width: 3, height: 1), color: cream)
-        canvas.fillRounded(PixelRect(x: 13, y: 16, width: 4, height: 5), radius: 2, color: fur)
-        canvas.fill(PixelRect(x: 13, y: 20, width: 3, height: 1), color: cream)
+        // Wide haunches and a narrow upright torso make sitting read at a glance.
+        canvas.fillEllipse(in: PixelRect(x: 7, y: 16, width: 6, height: 5), color: fur)
+        canvas.fillEllipse(in: PixelRect(x: 18, y: 16, width: 6, height: 5), color: fur)
+        canvas.fillEllipse(in: PixelRect(x: 11, y: 14, width: 8, height: 7), color: fur)
+        canvas.fill(PixelRect(x: 13, y: 14, width: 4, height: 4), color: fur)
+        canvas.fillEllipse(in: PixelRect(x: 12, y: 14, width: 6, height: 4), color: cream)
 
-        canvas.fill(PixelRect(x: 13, y: 12, width: 1, height: 2), color: stripe)
-        canvas.fill(PixelRect(x: 15, y: 11, width: 1, height: 2), color: stripe)
+        drawHead(&canvas, top: 4, eyes: pose.eyes, lean: 0)
+        drawCollar(&canvas, top: 4, lean: 0)
 
-        drawHead(canvas: &canvas, pose: pose, headX: 14, headTop: headTop)
-        drawCurledTail(canvas: &canvas, sway: pose.tailSway)
-        drawCollar(canvas: &canvas, headX: 14, y: 13)
+        // Orange front legs with cream socks, separated by fur-dark seams so
+        // they stay distinct from the torso at 1×.
+        canvas.fill(PixelRect(x: 13, y: 17, width: 2, height: 3), color: fur)
+        canvas.fill(PixelRect(x: 16, y: 17, width: 2, height: 3), color: fur)
+        canvas.fill(PixelRect(x: 13, y: 20, width: 2, height: 1), color: cream)
+        canvas.fill(PixelRect(x: 16, y: 20, width: 2, height: 1), color: cream)
+        canvas.fill(PixelRect(x: 12, y: 17, width: 1, height: 3), color: furDark)
+        canvas.fill(PixelRect(x: 15, y: 17, width: 1, height: 3), color: furDark)
+        canvas.fill(PixelRect(x: 18, y: 17, width: 1, height: 3), color: furDark)
+
+        drawTail(
+            &canvas,
+            points: [(21, 19), (24, 19), (26, 17), (26, 15), (24, 14)],
+            sway: sway,
+            rings: [2, 7]
+        )
     }
 
-    private static func drawSleeping(_ canvas: inout Canvas, pose: CatPose) {
-        // Curled body.
-        canvas.fillRounded(PixelRect(x: 4, y: 13, width: 16, height: 7), radius: 3, color: fur)
-        canvas.fillRounded(PixelRect(x: 5, y: 16, width: 5, height: 3), radius: 1, color: furDark)
-        canvas.fill(PixelRect(x: 9, y: 14, width: 2, height: 1), color: stripe)
-        canvas.fill(PixelRect(x: 12, y: 13, width: 1, height: 2), color: stripe)
+    private static func drawSleeping(_ canvas: inout Canvas) {
+        // Curled loaf: body low on the left, head tucked on the right.
+        canvas.fillEllipse(in: PixelRect(x: 4, y: 14, width: 14, height: 7), color: fur)
+        canvas.fill(PixelRect(x: 7, y: 14, width: 1, height: 2), color: stripe)
+        canvas.fill(PixelRect(x: 10, y: 13, width: 1, height: 2), color: stripe)
+        canvas.fill(PixelRect(x: 13, y: 14, width: 1, height: 2), color: stripe)
 
-        // Head resting on the paws, with a softer, rounder cheek.
-        let headTop = 11
-        canvas.fillRounded(PixelRect(x: 15, y: headTop, width: 11, height: 8), radius: 3, color: fur)
-        drawEar(canvas: &canvas, x: 16, headTop: headTop, inner: false)
-        drawEar(canvas: &canvas, x: 22, headTop: headTop, inner: true)
-        canvas.fillRounded(PixelRect(x: 21, y: headTop + 4, width: 5, height: 3), radius: 1, color: cream)
-        canvas.fill(PixelRect(x: 19, y: headTop + 4, width: 2, height: 1), color: eye)
-        canvas.fill(PixelRect(x: 20, y: headTop + 5, width: 3, height: 1), color: cream)
-        canvas.fill(PixelRect(x: 24, y: headTop + 4, width: 1, height: 1), color: pink)
+        // Tail curled up the left side, where it stays visible against the sky.
+        canvas.fill(PixelRect(x: 4, y: 17, width: 2, height: 2), color: fur)
+        canvas.fill(PixelRect(x: 3, y: 15, width: 2, height: 2), color: fur)
+        canvas.setPixel(4, 16, color: stripe)
+        canvas.fill(PixelRect(x: 3, y: 14, width: 2, height: 1), color: cream)
 
-        // Tail wrapped around the front.
-        canvas.drawLine(fromX: 4, fromY: 19, toX: 15, toY: 19, thickness: 2, color: fur)
-        canvas.fill(PixelRect(x: 15, y: 19, width: 2, height: 2), color: cream)
+        // A shadow along the neck separates the head from the body.
+        canvas.fill(PixelRect(x: 18, y: 14, width: 1, height: 5), color: furDark)
+
+        drawSleepingHead(&canvas)
     }
 
     // MARK: - Shared parts
 
-    private static func drawHead(canvas: inout Canvas, pose: CatPose, headX: Int, headTop: Int) {
-        drawEar(canvas: &canvas, x: headX + 1, headTop: headTop, inner: false)
-        drawEar(canvas: &canvas, x: headX + 7, headTop: headTop, inner: true)
+    private static func drawHead(
+        _ canvas: inout Canvas,
+        top: Int,
+        eyes: CatPose.Eyes,
+        lean: Int
+    ) {
+        let hx = 8 + lean
 
-        canvas.fillRounded(
-            PixelRect(x: headX, y: headTop, width: 12, height: 10),
-            radius: 4,
-            color: fur
-        )
+        // Ears first, so the head covers their base.
+        canvas.setPixel(hx + 1, top - 2, color: fur)
+        canvas.fill(PixelRect(x: hx, y: top - 1, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 1, top - 1, color: pink)
+        canvas.setPixel(hx + 11, top - 2, color: fur)
+        canvas.fill(PixelRect(x: hx + 10, y: top - 1, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 11, top - 1, color: pink)
 
-        // Forehead tabby marks.
-        canvas.fill(PixelRect(x: headX + 4, y: headTop + 1, width: 1, height: 2), color: stripe)
-        canvas.fill(PixelRect(x: headX + 7, y: headTop + 1, width: 1, height: 2), color: stripe)
-        canvas.setPixel(headX + 5, headTop + 1, color: stripe)
+        // Rounded head.
+        canvas.fill(PixelRect(x: hx + 2, y: top, width: 10, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx, y: top + 1, width: 14, height: 7), color: fur)
+        canvas.fill(PixelRect(x: hx + 1, y: top + 8, width: 12, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx + 3, y: top + 9, width: 8, height: 1), color: fur)
 
-        // Cheek fluff and muzzle.
-        canvas.blendPixel(headX + 2, headTop + 7, color: furDark, amount: 0.55)
-        canvas.fillRounded(
-            PixelRect(x: headX + 6, y: headTop + 5, width: 6, height: 4),
-            radius: 2,
-            color: cream
-        )
-        canvas.fillRounded(
-            PixelRect(x: headX + 10, y: headTop + 5, width: 2, height: 2),
-            radius: 1,
-            color: cream
-        )
+        // Cheek shading and tabby forehead marks.
+        canvas.setPixel(hx + 1, top + 7, color: furDark)
+        canvas.setPixel(hx + 12, top + 7, color: furDark)
+        canvas.fill(PixelRect(x: hx + 4, y: top + 1, width: 1, height: 2), color: stripe)
+        canvas.fill(PixelRect(x: hx + 6, y: top + 1, width: 1, height: 3), color: stripe)
+        canvas.fill(PixelRect(x: hx + 8, y: top + 1, width: 1, height: 2), color: stripe)
 
-        drawEye(canvas: &canvas, eyes: pose.eyes, headX: headX, headTop: headTop)
-        canvas.blendPixel(headX + 4, headTop + 7, color: pink, amount: 0.28)
+        drawEyes(&canvas, eyes: eyes, headX: hx, top: top)
 
-        // Nose, mouth, chin.
-        canvas.setPixel(headX + 9, headTop + 5, color: pink)
-        canvas.setPixel(headX + 9, headTop + 6, color: mouth)
-        canvas.setPixel(headX + 8, headTop + 6, color: mouth)
-        canvas.setPixel(headX + 10, headTop + 6, color: mouth)
-        canvas.setPixel(headX + 9, headTop + 7, color: cream)
-    }
-
-    private static func drawEar(canvas: inout Canvas, x: Int, headTop: Int, inner: Bool) {
-        canvas.setPixel(x + 1, headTop - 2, color: fur)
-        canvas.fill(PixelRect(x: x, y: headTop - 1, width: 3, height: 1), color: fur)
-        if inner {
-            canvas.setPixel(x + 1, headTop - 1, color: pink)
+        // Cream muzzle, pink nose, tiny mouth.
+        canvas.fillEllipse(in: PixelRect(x: hx + 3, y: top + 5, width: 8, height: 4), color: cream)
+        canvas.fill(PixelRect(x: hx + 6, y: top + 6, width: 2, height: 1), color: pink)
+        if eyes == .happy {
+            canvas.fill(PixelRect(x: hx + 5, y: top + 7, width: 4, height: 1), color: mouth)
+            canvas.setPixel(hx + 6, top + 8, color: pink)
+            canvas.setPixel(hx + 7, top + 8, color: pink)
         } else {
-            canvas.setPixel(x + 1, headTop - 1, color: furDark)
+            canvas.fill(PixelRect(x: hx + 6, y: top + 7, width: 2, height: 1), color: mouth)
+        }
+
+        // Blush is what sells "kitten" more than any other pixel.
+        canvas.setPixel(hx + 1, top + 6, color: blush)
+        canvas.setPixel(hx + 12, top + 6, color: blush)
+    }
+
+    private static func drawEyes(
+        _ canvas: inout Canvas,
+        eyes: CatPose.Eyes,
+        headX: Int,
+        top: Int
+    ) {
+        for eyeX in [headX + 2, headX + 9] {
+            switch eyes {
+            case .open, .happy:
+                canvas.fill(PixelRect(x: eyeX, y: top + 2, width: 3, height: 4), color: eye)
+                canvas.setPixel(eyeX + 1, top + 2, color: eyeShine)
+                canvas.setPixel(eyeX + 1, top + 3, color: iris)
+                canvas.setPixel(eyeX + 1, top + 4, color: iris)
+                canvas.setPixel(eyeX + 1, top + 5, color: iris)
+                if eyes == .happy {
+                    canvas.setPixel(eyeX + 2, top + 3, color: eyeShine)
+                }
+            case .blink:
+                canvas.fill(PixelRect(x: eyeX, y: top + 4, width: 3, height: 1), color: eye)
+            case .closed:
+                canvas.fill(PixelRect(x: eyeX, y: top + 3, width: 2, height: 1), color: eye)
+                canvas.setPixel(eyeX + 2, top + 4, color: eye)
+            }
         }
     }
 
-    private static func drawEye(canvas: inout Canvas, eyes: CatPose.Eyes, headX: Int, headTop: Int) {
-        let eyeX = headX + 6
-        let eyeY = headTop + 2
-        switch eyes {
-        case .open:
-            canvas.fill(PixelRect(x: eyeX, y: eyeY, width: 2, height: 3), color: eye)
-            canvas.setPixel(eyeX + 1, eyeY, color: eyeShine)
-            canvas.setPixel(eyeX, eyeY + 2, color: iris)
-        case .blink:
-            canvas.fill(PixelRect(x: eyeX, y: eyeY + 2, width: 2, height: 1), color: eye)
-        case .closed:
-            canvas.fill(PixelRect(x: eyeX, y: eyeY + 1, width: 3, height: 1), color: eye)
-        case .happy:
-            canvas.setPixel(eyeX, eyeY + 1, color: eye)
-            canvas.setPixel(eyeX + 1, eyeY, color: eye)
-            canvas.setPixel(eyeX + 2, eyeY + 1, color: eye)
+    private static func drawSleepingHead(_ canvas: inout Canvas) {
+        let hx = 19
+        let top = 12
+
+        canvas.setPixel(hx + 1, top - 2, color: fur)
+        canvas.fill(PixelRect(x: hx, y: top - 1, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 1, top - 1, color: pink)
+        canvas.setPixel(hx + 7, top - 2, color: fur)
+        canvas.fill(PixelRect(x: hx + 6, y: top - 1, width: 3, height: 2), color: fur)
+        canvas.setPixel(hx + 7, top - 1, color: pink)
+
+        canvas.fill(PixelRect(x: hx + 2, y: top, width: 6, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx, y: top + 1, width: 10, height: 5), color: fur)
+        canvas.fill(PixelRect(x: hx + 1, y: top + 6, width: 8, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx + 3, y: top + 7, width: 4, height: 1), color: fur)
+
+        // Closed eyes and a soft muzzle.
+        canvas.fill(PixelRect(x: hx + 1, y: top + 3, width: 2, height: 1), color: eye)
+        canvas.fill(PixelRect(x: hx + 5, y: top + 3, width: 2, height: 1), color: eye)
+        canvas.fillEllipse(in: PixelRect(x: hx + 2, y: top + 4, width: 5, height: 3), color: cream)
+        canvas.fill(PixelRect(x: hx + 4, y: top + 4, width: 2, height: 1), color: pink)
+        canvas.setPixel(hx + 4, top + 5, color: mouth)
+
+        // A paw tucked under the chin.
+        canvas.fill(PixelRect(x: hx + 6, y: top + 6, width: 3, height: 2), color: cream)
+    }
+
+    private static func drawCollar(_ canvas: inout Canvas, top: Int, lean: Int) {
+        let hx = 8 + lean
+        canvas.fill(PixelRect(x: hx + 2, y: top + 10, width: 10, height: 1), color: collar)
+        canvas.fill(PixelRect(x: hx + 6, y: top + 11, width: 2, height: 2), color: bell)
+        canvas.setPixel(hx + 6, top + 11, color: bellShine)
+    }
+
+    private static func drawBody(
+        _ canvas: inout Canvas,
+        lean: Int,
+        liftLeft: Bool,
+        liftRight: Bool
+    ) {
+        let cx = 15 + lean
+
+        // Pear-shaped torso with a straight top under the head.
+        canvas.fillEllipse(in: PixelRect(x: cx - 6, y: 12, width: 12, height: 6), color: fur)
+        canvas.fill(PixelRect(x: cx - 4, y: 13, width: 8, height: 4), color: fur)
+        canvas.fillEllipse(in: PixelRect(x: cx - 3, y: 14, width: 6, height: 4), color: cream)
+
+        for (x, lifted) in [(11, liftLeft), (16, liftRight)] {
+            let foot = lifted ? 19 : 20
+            canvas.fill(PixelRect(x: x, y: 17, width: 3, height: foot - 17), color: fur)
+            canvas.fill(PixelRect(x: x, y: foot, width: 3, height: 1), color: cream)
         }
-
     }
 
-    private static func drawCollar(canvas: inout Canvas, headX: Int, y: Int) {
-        canvas.fill(PixelRect(x: headX + 1, y: y, width: 9, height: 1), color: collar)
-        canvas.fill(PixelRect(x: headX + 7, y: y + 1, width: 2, height: 2), color: bell)
-        canvas.setPixel(headX + 8, y + 2, color: bellShine)
-    }
+    /// Draws a one-pixel tail with a two-pixel base, a cream tip, and a couple
+    /// of dark rings. The centre line is walked in small steps so bends stay
+    /// connected instead of turning into dotted diagonal segments.
+    private static func drawTail(
+        _ canvas: inout Canvas,
+        points: [(Int, Int)],
+        sway: Int,
+        rings: [Int]
+    ) {
+        guard points.count > 1 else { return }
 
-    private static func drawLeg(canvas: inout Canvas, x: Int, lifted: Bool, far: Bool) {
-        let color = far ? furDark : fur
-        let bottom = lifted ? baselineRow - 1 : baselineRow
-        let top = bottom - 3
-        canvas.fillRounded(
-            PixelRect(x: x, y: top, width: 3, height: 4),
-            radius: 1,
-            color: color
-        )
-        canvas.fill(PixelRect(x: x, y: bottom, width: 3, height: 1), color: cream)
-    }
-
-    private static func drawTail(canvas: inout Canvas, pose: CatPose, hipX: Int, hipY: Int) {
-        let sway = pose.tailSway
-        let startX = Double(hipX)
-        let startY = Double(hipY)
-        let control1 = (x: startX - 5, y: startY - 1 + sway)
-        let control2 = (x: startX - 8 + sway * 2, y: startY - 7)
-        let end = (x: startX - 7 + sway * 2.5, y: startY - 10 + sway)
-
-        let steps = 24
-        for step in 0...steps {
-            let t = Double(step) / Double(steps)
-            let point = cubicBezier(
-                t: t,
-                p0: (startX, startY),
-                p1: control1,
-                p2: control2,
-                p3: end
-            )
-            let color = step % 8 == 3 ? stripe : fur
-            canvas.fill(
-                PixelRect(x: Int(point.x.rounded()), y: Int(point.y.rounded()), width: 2, height: 2),
-                color: color
-            )
+        var path: [(x: Int, y: Int, segment: Int)] = []
+        for index in 0..<(points.count - 1) {
+            let start = points[index]
+            let end = points[index + 1]
+            let dx = end.0 - start.0
+            let dy = end.1 - start.1
+            let steps = max(abs(dx), abs(dy), 1)
+            for step in 0..<steps {
+                let t = Double(step) / Double(steps)
+                let x = start.0 + Int((Double(dx) * t).rounded())
+                let y = start.1 + Int((Double(dy) * t).rounded())
+                path.append((x: x + (index > 0 ? sway : 0), y: y, segment: index))
+            }
         }
-        canvas.fill(
-            PixelRect(x: Int(end.x.rounded()) - 1, y: Int(end.y.rounded()) - 1, width: 2, height: 2),
-            color: cream
-        )
-    }
+        path.append((
+            x: points[points.count - 1].0 + sway,
+            y: points[points.count - 1].1,
+            segment: points.count - 2
+        ))
 
-    private static func drawCurledTail(canvas: inout Canvas, sway: Double) {
-        let points = [
-            (x: 11.0, y: 18.0),
-            (x: 6.0, y: 19.5 + sway * 0.4),
-            (x: 4.0, y: 20.0),
-            (x: 9.0, y: 20.0),
-            (x: 15.0, y: 19.0),
-        ]
-        for point in points {
-            canvas.fill(
-                PixelRect(x: Int(point.x.rounded()), y: Int(point.y.rounded()), width: 2, height: 2),
-                color: fur
-            )
+        for point in path {
+            canvas.setPixel(point.x, point.y, color: fur)
+            if point.segment == 0 {
+                canvas.setPixel(point.x + 1, point.y, color: fur)
+            }
         }
-        canvas.fill(PixelRect(x: 15, y: 19, width: 2, height: 1), color: cream)
-    }
-
-    /// Whiskers sit outside the silhouette, so they are added after the
-    /// outline pass and stay a single crisp pixel wide.
-    private static func drawWhiskers(canvas: inout Canvas, headX: Int, headTop: Int) {
-        let y = headTop + 6
-        canvas.drawLine(fromX: headX + 12, fromY: y - 1, toX: headX + 14, toY: y - 2, thickness: 1, color: whisker)
-        canvas.drawLine(fromX: headX + 12, fromY: y + 1, toX: headX + 14, toY: y + 2, thickness: 1, color: whisker)
-    }
-
-    private static func cubicBezier(
-        t: Double,
-        p0: (x: Double, y: Double),
-        p1: (x: Double, y: Double),
-        p2: (x: Double, y: Double),
-        p3: (x: Double, y: Double)
-    ) -> (x: Double, y: Double) {
-        let mt = 1 - t
-        let a = mt * mt * mt
-        let b = 3 * mt * mt * t
-        let c = 3 * mt * t * t
-        let d = t * t * t
-        return (
-            a * p0.x + b * p1.x + c * p2.x + d * p3.x,
-            a * p0.y + b * p1.y + c * p2.y + d * p3.y
-        )
+        for index in rings where index < path.count {
+            canvas.setPixel(path[index].x, path[index].y, color: stripe)
+        }
+        for point in path.suffix(2) {
+            canvas.setPixel(point.x, point.y, color: cream)
+        }
     }
 
     // MARK: - Palette
@@ -310,8 +310,8 @@ public enum CatSprite {
     private static let iris = RGB(hex: 0x8EB56A)
     private static let eyeShine = RGB(hex: 0xFFFFFF)
     private static let pink = RGB(hex: 0xE2798B)
+    private static let blush = RGB(hex: 0xE59A70)
     private static let mouth = RGB(hex: 0x6B3A32)
-    private static let whisker = RGB(hex: 0x4A2A20)
     private static let collar = RGB(hex: 0xB5373F)
     private static let bell = RGB(hex: 0xF2C14E)
     private static let bellShine = RGB(hex: 0xFFE9A8)
