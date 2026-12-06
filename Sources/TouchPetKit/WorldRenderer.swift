@@ -747,7 +747,7 @@ public enum WorldRenderer {
     private static func drawShadow(_ canvas: inout Canvas, palette: Palette, catX: Double) {
         let color = palette.ground.mixed(with: .black, amount: 0.35)
         canvas.fillEllipse(
-            in: PixelRect(x: Int(catX) - 11, y: groundTop, width: 22, height: 3),
+            in: PixelRect(x: Int(catX) - 13, y: groundTop, width: 26, height: 3),
             color: color
         )
     }

@@ -73,22 +73,69 @@ struct CatSpriteTests {
         #expect(CatSprite.render(left) != CatSprite.render(right))
     }
 
-    @Test("sitting lowers the head and widens the base")
+    @Test("standing is a wide four-paw side profile")
+    func standingIsQuadruped() {
+        let canvas = CatSprite.render(CatPose())
+
+        var minX = canvas.width
+        var maxX = 0
+        var minY = canvas.height
+        var maxY = 0
+        for y in 0..<canvas.height {
+            for x in 0..<canvas.width where canvas.alpha(atX: x, y: y) > 0 {
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
+            }
+        }
+
+        #expect(maxX - minX > maxY - minY)
+        #expect(pawRuns(canvas) == 4)
+    }
+
+    @Test("sitting is front-facing and leaves two paws on the ground")
     func sittingPoseIsDistinct() {
         var sitting = CatPose()
         sitting.sitting = true
         let standingCanvas = CatSprite.render(CatPose())
         let sittingCanvas = CatSprite.render(sitting)
 
-        func bottomRowInk(_ canvas: Canvas) -> Int {
-            var count = 0
-            for x in 0..<canvas.width where canvas.alpha(atX: x, y: CatSprite.baselineRow) > 0 {
-                count += 1
-            }
-            return count
-        }
-
         #expect(standingCanvas != sittingCanvas)
-        #expect(bottomRowInk(sittingCanvas) > bottomRowInk(standingCanvas))
+        #expect(pawRuns(sittingCanvas) == 2)
+    }
+
+    @Test("the turn crouch changes the silhouette")
+    func turnSquash() {
+        var turning = CatPose()
+        turning.turn = 1
+        #expect(CatSprite.render(CatPose()) != CatSprite.render(turning))
+    }
+
+    @Test("chase speed pulls the ears back")
+    func runningPoseDiffers() {
+        var running = CatPose()
+        running.moving = true
+        running.running = true
+        running.walkPhase = 0.25
+        var walking = running
+        walking.running = false
+        #expect(CatSprite.render(running) != CatSprite.render(walking))
+    }
+
+    /// Cream paws are the only pale pixels on the ground row. Counting runs
+    /// verifies the four ground contacts without the outline merging them.
+    private func pawRuns(_ canvas: Canvas) -> Int {
+        var runs = 0
+        var previous = false
+        for x in 0..<canvas.width {
+            let color = canvas.color(atX: x, y: CatSprite.baselineRow)
+            let isPaw = (color?.red ?? 0) > 190
+                && (color?.green ?? 0) > 165
+                && (color?.blue ?? 0) > 130
+            if isPaw && !previous { runs += 1 }
+            previous = isPaw
+        }
+        return runs
     }
 }

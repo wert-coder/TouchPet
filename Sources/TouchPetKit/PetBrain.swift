@@ -33,15 +33,17 @@ public struct PetBrain: Sendable {
     private var happyRemaining: Double = 0
     private var zzzCountdown: Double = 0
     private var petCooldown: Double = 0
+    private var turnRemaining: Double = 0
     private var rng: SplitMix64
 
     // Keep clear of the escape key on the left and the rounded ends of the
     // app region on the right. The stage is sized to the visible area, so the
     // right margin only needs to fit half a cat plus a little air.
-    private static let leftMargin = 66.0
+    private static let leftMargin = 70.0
     private static let rightReserve = 34.0
     private static let maximumParticles = 48
     private static let maximumTick: Double = 0.25
+    private static let turnDuration: Double = 0.18
 
     public init(
         x: Double = 320,
@@ -74,6 +76,8 @@ public struct PetBrain: Sendable {
         let swaySpeed = walking ? 2.6 : 1.5
         let swayAmount = walking ? 1.4 : 1.1
         pose.tailSway = sin(animationTime * swaySpeed + x * 0.015) * swayAmount
+        pose.turn = turnRemaining / Self.turnDuration
+        pose.running = speed > 80
 
         switch mood {
         case .sleeping:
@@ -103,6 +107,7 @@ public struct PetBrain: Sendable {
 
         sinceInteraction += dt
         petCooldown = max(0, petCooldown - dt)
+        turnRemaining = max(0, turnRemaining - dt)
 
         updateBlink(deltaTime: dt)
         updateWalk(deltaTime: dt)
@@ -135,7 +140,7 @@ public struct PetBrain: Sendable {
             return
         }
 
-        facing = delta > 0 ? 1 : -1
+        setFacing(delta > 0 ? 1 : -1)
         mood = .walking
 
         // Ease into a trot, then bleed speed off as the target gets close.
@@ -231,7 +236,7 @@ public struct PetBrain: Sendable {
     public mutating func pet(toward touchX: Double) {
         wake()
         sinceInteraction = 0
-        facing = touchX >= x ? 1 : -1
+        setFacing(touchX >= x ? 1 : -1)
         mood = .happy
         happyRemaining = 1.2
 
@@ -264,7 +269,7 @@ public struct PetBrain: Sendable {
             return
         }
         targetX = destination
-        facing = destination >= x ? 1 : -1
+        setFacing(destination >= x ? 1 : -1)
         targetSpeed = 150
         acceleration = 720
         mood = .walking
@@ -302,7 +307,7 @@ public struct PetBrain: Sendable {
         targetX = clamped
         targetSpeed = speed
         acceleration = speed > 80 ? 720 : 260
-        facing = clamped >= x ? 1 : -1
+        setFacing(clamped >= x ? 1 : -1)
         mood = .walking
     }
 
@@ -327,6 +332,14 @@ public struct PetBrain: Sendable {
         if particles.count > Self.maximumParticles {
             particles.removeFirst(particles.count - Self.maximumParticles)
         }
+    }
+
+    private mutating func setFacing(_ direction: Int) {
+        let next = direction >= 0 ? 1 : -1
+        if next != facing {
+            turnRemaining = Self.turnDuration
+        }
+        facing = next
     }
 
     private func clampX(_ value: Double) -> Double {

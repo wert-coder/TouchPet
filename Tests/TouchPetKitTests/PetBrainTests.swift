@@ -124,6 +124,16 @@ struct PetBrainTests {
         #expect(brain.mood != .walking)
     }
 
+    @Test("a direction change raises a short visual turn and settles")
+    func turningPose() {
+        var brain = PetBrain(x: 300)
+        brain.walk(to: 200)
+        #expect(brain.catPose().turn > 0.9)
+
+        advance(&brain, seconds: 0.3)
+        #expect(brain.catPose().turn == 0)
+    }
+
     @Test("greeting adds hearts and a little happiness")
     func greeting() {
         var brain = PetBrain(happiness: 0.5)

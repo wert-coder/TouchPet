@@ -44,6 +44,9 @@ enum SnapshotRenderer {
         var happy = CatPose()
         happy.eyes = .happy
 
+        var sitting = CatPose()
+        sitting.sitting = true
+
         let dreams = (0..<3).map { index in
             Particle(
                 kind: .zzz,
@@ -102,6 +105,12 @@ enum SnapshotRenderer {
                 state: SceneState(catX: 390, catPose: walking),
                 hour: 16.5,
                 time: 9
+            ),
+            Shot(
+                name: "07-sitting.png",
+                state: SceneState(catX: 330, catPose: sitting),
+                hour: 10.5,
+                time: 11
             ),
         ]
 

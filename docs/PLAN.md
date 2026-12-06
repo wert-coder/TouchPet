@@ -196,7 +196,7 @@ project without asking questions.
 
 ### M5 — Cat and meadow polish (v0.2)
 
-- [ ] Rebuild standing and walking as a four-paw side rig; keep the sit
+- [x] Rebuild standing and walking as a four-paw side rig; keep the sit
 - [ ] Add turn, ear flick, yawn, and footfall dust; tune the gait
 - [ ] Layer the meadow: pond, path, fence, log, cottage, wildflowers
 - [ ] Add bluebird, butterfly, bee, snail, koi, and dandelion seeds
