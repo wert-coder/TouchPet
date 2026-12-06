@@ -31,6 +31,41 @@ struct WorldRendererTests {
         #expect(transparent == 0)
     }
 
+    @Test("scenery stays inside the canvas at narrow widths")
+    func narrowWidths() {
+        for width in [96, 140, 220, 360] {
+            let canvas = WorldRenderer.render(
+                state: SceneState(catX: Double(width) / 2),
+                options: SceneOptions(width: width, hour: 10.5, time: 4)
+            )
+            #expect(canvas.width == width)
+            #expect(canvas.alpha(atX: 0, y: 0) == 255)
+            #expect(canvas.alpha(atX: width - 1, y: 29) == 255)
+        }
+    }
+
+    @Test("the cottage window is warm at night")
+    func cottageGlow() {
+        func warmPixels(hour: Double) -> Int {
+            let canvas = WorldRenderer.render(
+                state: SceneState(catX: 20),
+                options: SceneOptions(width: 620, hour: hour, time: 4)
+            )
+            var count = 0
+            for y in 16..<24 {
+                for x in 350..<400 {
+                    guard let color = canvas.color(atX: x, y: y) else { continue }
+                    if color.red > 200, color.green > 150, color.blue < 150 {
+                        count += 1
+                    }
+                }
+            }
+            return count
+        }
+
+        #expect(warmPixels(hour: 22) > warmPixels(hour: 12))
+    }
+
     @Test("daytime is measurably brighter than night")
     func dayVersusNight() {
         let day = WorldRenderer.render(state: SceneState(catX: 200), options: SceneOptions(width: 300, hour: 12))

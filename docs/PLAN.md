@@ -198,8 +198,8 @@ project without asking questions.
 
 - [x] Rebuild standing and walking as a four-paw side rig; keep the sit
 - [ ] Add turn, ear flick, yawn, and footfall dust; tune the gait
-- [ ] Layer the meadow: pond, path, fence, log, cottage, wildflowers
-- [ ] Add bluebird, butterfly, bee, snail, koi, and dandelion seeds
+- [x] Layer the meadow: pond, path, fence, log, cottage, wildflowers
+- [x] Add bluebird, butterfly, bee, snail, koi, and dandelion seeds
 - [ ] Snapshot review at 1×/2×, tests, performance measurement
 
 **Done when:** the cat reads as a cat in motion and the meadow has depth

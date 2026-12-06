@@ -341,10 +341,10 @@ bucket and redraw only animated overlays. Do not lower the frame rate first.
 
 ### M5 — Cat and meadow polish
 
-- [ ] M5.1 Rebuild standing/walking as a four-paw side rig; keep the sit.
+- [x] M5.1 Rebuild standing/walking as a four-paw side rig; keep the sit.
 - [ ] M5.2 Add turn, ear flick, yawn, footfall dust; tune gait.
-- [ ] M5.3 Layer the meadow: pond, path, fence, log, cottage, wildflowers.
-- [ ] M5.4 Add bluebird, butterfly, bee, snail, koi, dandelion seeds.
+- [x] M5.3 Layer the meadow: pond, path, fence, log, cottage, wildflowers.
+- [x] M5.4 Add bluebird, butterfly, bee, snail, koi, dandelion seeds.
 - [ ] M5.5 Snapshot review at 1×/2×, tests, performance measurement.
 
 **Done when:** the cat reads as a cat in motion and the meadow has depth

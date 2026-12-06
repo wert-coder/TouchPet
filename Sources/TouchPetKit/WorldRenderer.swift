@@ -55,16 +55,22 @@ public enum WorldRenderer {
         drawStars(&canvas, palette: palette, time: options.time, width: width)
         drawCelestialBody(&canvas, palette: palette, hour: options.hour, width: width)
         drawClouds(&canvas, palette: palette, time: options.time, width: width)
-        drawHills(&canvas, palette: palette, width: width)
+        drawSkyBirds(&canvas, palette: palette, time: options.time, width: width)
+        drawHills(&canvas, palette: palette, time: options.time, width: width)
         drawGround(&canvas, palette: palette, time: options.time, width: width)
         drawCherryTreeBase(&canvas, palette: palette, width: width)
         drawCherryTree(&canvas, palette: palette, time: options.time, width: width)
+        drawBluebird(&canvas, palette: palette, time: options.time, width: width)
+        drawButterfly(&canvas, palette: palette, time: options.time, width: width)
+        drawBee(&canvas, palette: palette, time: options.time, width: width)
+        drawDandelionSeeds(&canvas, palette: palette, time: options.time, width: width)
         drawFireflies(&canvas, palette: palette, time: options.time, width: width)
 
         drawShadow(&canvas, palette: palette, catX: state.catX)
         drawCat(&canvas, state: state)
         drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
         drawParticles(&canvas, particles: state.particles)
+        drawForegroundGrass(&canvas, palette: palette, time: options.time, width: width)
 
         if options.showEscapeKey {
             drawEscapeKey(&canvas, palette: palette, pressed: options.escapePressed)
@@ -238,6 +244,31 @@ public enum WorldRenderer {
         canvas.blendPixel(x + px(28), y + px(6), color: shadow, amount: 0.6)
     }
 
+    /// Three distant birds crossing the sky in a loose formation. They are a
+    /// silhouette only, so they read as depth rather than detail.
+    private static func drawSkyBirds(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        guard palette.nightness < 0.3 else { return }
+        let color = palette.skyTop.mixed(with: .black, amount: 0.42)
+        let span = Double(width) + 90
+
+        for bird in Environment.skyBirds {
+            let x = Int(
+                (bird.phase + time * 5.5).truncatingRemainder(dividingBy: span) - 45
+            )
+            let y = bird.y + Int((sin(time * 0.55 + bird.phase) * 1.2).rounded())
+            guard x >= 0, x + 2 < width else { continue }
+
+            canvas.setPixel(x, y, color: color)
+            canvas.setPixel(x + 1, y - 1, color: color)
+            canvas.setPixel(x + 2, y, color: color)
+        }
+    }
+
     // MARK: - Terrain
 
     private static func farHillTop(x: Int) -> Int {
@@ -250,7 +281,12 @@ public enum WorldRenderer {
         return Int((22.4 - 1.8 * sin(fx * 0.021 + 1.7) - 1.2 * sin(fx * 0.007 + 0.3)).rounded())
     }
 
-    private static func drawHills(_ canvas: inout Canvas, palette: Palette, width: Int) {
+    private static func drawHills(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
         for x in 0..<width {
             let farTop = farHillTop(x: x)
             if farTop < groundTop {
@@ -261,6 +297,8 @@ public enum WorldRenderer {
         for enemy in Environment.pines {
             drawPine(&canvas, x: Int(enemy.xFraction * Double(width)), palette: palette)
         }
+
+        drawCottage(&canvas, palette: palette, time: time, width: width)
 
         for x in 0..<width {
             let nearTop = nearHillTop(x: x)
@@ -288,6 +326,45 @@ public enum WorldRenderer {
         canvas.fill(PixelRect(x: x, y: baseY, width: 1, height: 2), color: color)
     }
 
+    /// A tiny cottage on the far hill. It gives the eye a second, distant
+    /// destination and a warm window at night without competing with the cat.
+    private static func drawCottage(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        let x = Int((Double(width) * Environment.cottage.xFraction).rounded())
+        guard x > 12, x + 12 < width else { return }
+
+        let base = farHillTop(x: x) + 2
+        let top = base - 5
+        let night = palette.nightness
+        let wall = RGB(hex: 0xD8C4A4).mixed(with: palette.skyMid, amount: night * 0.46)
+        let roof = RGB(hex: 0x8E4B4B).mixed(with: palette.skyMid, amount: night * 0.48)
+        let trim = wall.mixed(with: .white, amount: 0.16)
+        let window = night > 0.35
+            ? RGB(hex: 0xFFD27A)
+            : RGB(hex: 0x7C9AAE).mixed(with: palette.skyMid, amount: night * 0.4)
+
+        canvas.fill(PixelRect(x: x - 6, y: top, width: 12, height: 5), color: wall)
+        canvas.fill(PixelRect(x: x - 7, y: top - 1, width: 14, height: 1), color: roof)
+        canvas.fill(PixelRect(x: x - 5, y: top - 2, width: 10, height: 1), color: roof)
+        canvas.fill(PixelRect(x: x - 3, y: top - 3, width: 6, height: 1), color: roof)
+        canvas.fill(PixelRect(x: x - 5, y: top, width: 2, height: 1), color: trim)
+        canvas.fill(PixelRect(x: x + 2, y: top + 2, width: 2, height: 3), color: RGB(hex: 0x6B4A3B))
+        canvas.fill(PixelRect(x: x - 3, y: top + 1, width: 2, height: 2), color: window)
+        canvas.setPixel(x - 2, top + 1, color: window.mixed(with: .white, amount: 0.35))
+
+        canvas.fill(PixelRect(x: x + 4, y: top - 5, width: 2, height: 3), color: roof)
+        let smoke = palette.cloud.mixed(with: .white, amount: 0.12)
+        for index in 0..<3 {
+            let sx = x + 5 + Int((sin(time * 0.4 + Double(index) * 0.9) * 2).rounded())
+            let sy = top - 6 - index * 2
+            canvas.blendPixel(sx, sy, color: smoke, amount: 0.42 - Double(index) * 0.1)
+        }
+    }
+
     private static func drawGround(
         _ canvas: inout Canvas,
         palette: Palette,
@@ -308,22 +385,29 @@ public enum WorldRenderer {
             canvas.blendPixel(x, y, color: color, amount: 0.12 + speck.tint * 0.18)
         }
 
+        drawPond(&canvas, palette: palette, time: time, width: width)
+        drawPath(&canvas, palette: palette, width: width)
+        drawFence(&canvas, palette: palette, width: width)
+
         let breeze = wind(at: time)
         for bush in Environment.bushes {
             drawBush(&canvas, x: Int(bush.xFraction * Double(width)), bush: bush, palette: palette)
         }
+        drawTallGrass(&canvas, palette: palette, time: time, width: width)
         for tuft in Environment.tufts {
             drawTuft(&canvas, x: Int(tuft.xFraction * Double(width)), tuft: tuft, breeze: breeze, time: time, palette: palette)
         }
         for flower in Environment.flowers {
             drawFlower(&canvas, x: Int(flower.xFraction * Double(width)), flower: flower, breeze: breeze, time: time, palette: palette)
         }
+        drawFlowerClusters(&canvas, palette: palette, time: time, width: width)
         for rock in Environment.rocks {
             drawRock(&canvas, x: Int(rock.xFraction * Double(width)), rock: rock, palette: palette)
         }
         for mushroom in Environment.mushrooms {
             drawMushroom(&canvas, x: Int(mushroom.xFraction * Double(width)), mushroom: mushroom, palette: palette)
         }
+        drawFallenLog(&canvas, palette: palette, width: width)
     }
 
     private static func drawTuft(
@@ -454,6 +538,389 @@ public enum WorldRenderer {
         canvas.fill(PixelRect(x: x - 1, y: groundTop - 3, width: 3, height: 1), color: cap)
         canvas.setPixel(x, groundTop - 4, color: cap)
         canvas.setPixel(x - 1, groundTop - 3, color: spot)
+    }
+
+    // MARK: - Living meadow
+
+    /// A tiny koi pond tucked into the left bank, clear of the cat's roaming
+    /// margin. Ripples and a slow koi flash keep it from reading as a decal.
+    private static func drawPond(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        let x = Int((Double(width) * 0.052).rounded())
+        let y = groundTop + 1
+        guard x >= 3, x + 30 < width - 40 else { return }
+
+        let night = palette.nightness
+        let rim = palette.groundEdge.mixed(with: .black, amount: 0.22)
+        let water = RGB(hex: 0x2F7488).mixed(with: palette.skyMid, amount: night * 0.5)
+        let glint = RGB(hex: 0x9FE0DA).mixed(with: palette.skyMid, amount: night * 0.55)
+        let pad = RGB(hex: 0x4F9B52).mixed(with: palette.skyMid, amount: night * 0.4)
+
+        canvas.fillEllipse(
+            in: PixelRect(x: x, y: y, width: 30, height: 4),
+            color: rim
+        )
+        canvas.fillEllipse(
+            in: PixelRect(x: x + 1, y: y, width: 28, height: 3),
+            color: water
+        )
+        canvas.fill(PixelRect(x: x + 7, y: y + 1, width: 7, height: 1), color: glint)
+        let ripple = Int((time * 2.2).truncatingRemainder(dividingBy: 17))
+        canvas.blendPixel(x + 5 + ripple, y + 2, color: glint, amount: 0.5)
+
+        // Two lily pads and a koi drifting beneath them.
+        canvas.fill(PixelRect(x: x + 5, y: y + 2, width: 3, height: 1), color: pad)
+        canvas.setPixel(x + 6, y + 1, color: pad)
+        canvas.fill(PixelRect(x: x + 20, y: y + 1, width: 2, height: 1), color: pad)
+        let koiX = x + 12 + Int((sin(time * 0.8) * 4).rounded())
+        canvas.setPixel(
+            koiX,
+            y + 2,
+            color: RGB(hex: 0xFFB05A).mixed(with: palette.skyMid, amount: night * 0.45)
+        )
+
+        // Reeds lean over the left lip.
+        let reed = palette.grass.mixed(with: .black, amount: 0.24)
+        canvas.drawLine(fromX: x + 2, fromY: y, toX: x + 1, toY: y - 3, thickness: 1, color: reed)
+        canvas.drawLine(fromX: x + 4, fromY: y, toX: x + 4, toY: y - 4, thickness: 1, color: reed)
+        canvas.setPixel(x + 1, y - 3, color: RGB(hex: 0x7A5A3C))
+    }
+
+    /// Warm stepping stones that curl toward the cottage on the hill. They are
+    /// deliberately flat so the cat can stand on them without visual noise.
+    private static func drawPath(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        width: Int
+    ) {
+        let startX = Int((Double(width) * 0.24).rounded())
+        let endX = Int((Double(width) * 0.39).rounded())
+        guard endX - startX > 8 else { return }
+
+        let stone = palette.ground.mixed(with: .white, amount: 0.18)
+        let edge = palette.ground.mixed(with: .black, amount: 0.16)
+        for index in 0..<8 {
+            let t = Double(index) / 7
+            let x = startX + Int((Double(endX - startX) * t).rounded())
+            let y = groundTop + 4 - Int((t * 2).rounded())
+            canvas.fill(PixelRect(x: x, y: y, width: 3, height: 1), color: stone)
+            canvas.setPixel(x + 3, y, color: edge)
+            if index.isMultiple(of: 2) {
+                canvas.setPixel(x + 1, y - 1, color: stone)
+            }
+        }
+    }
+
+    /// A low split-rail fence between the flowers and the cherry tree. It hosts
+    /// the bluebird in the morning and gives the eye a middle distance.
+    private static func drawFence(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        width: Int
+    ) {
+        let start = Int((Double(width) * 0.69).rounded())
+        let end = Int((Double(width) * 0.77).rounded())
+        guard end - start >= 12 else { return }
+
+        let night = palette.nightness
+        let wood = RGB(hex: 0xA9774F).mixed(with: palette.skyMid, amount: night * 0.45)
+        let light = RGB(hex: 0xC9976B).mixed(with: palette.skyMid, amount: night * 0.45)
+        let top = groundTop - 5
+
+        canvas.fill(PixelRect(x: start, y: top + 2, width: end - start + 1, height: 1), color: wood)
+        canvas.fill(PixelRect(x: start, y: top + 4, width: end - start + 1, height: 1), color: wood)
+        canvas.fill(PixelRect(x: start, y: top + 2, width: end - start + 1, height: 1), color: light)
+
+        let gap = max(2, (end - start) / 4)
+        for index in 0...4 {
+            let x = min(end, start + index * gap)
+            canvas.fill(PixelRect(x: x, y: top, width: 1, height: 5), color: wood)
+            canvas.setPixel(x, top, color: light)
+        }
+    }
+
+    private static func drawTallGrass(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        let breeze = wind(at: time)
+        let base = palette.grass.mixed(with: .black, amount: 0.2)
+        let tip = palette.grass.mixed(with: .white, amount: 0.12)
+
+        for clump in Environment.tallGrass {
+            let x = Int((clump.xFraction * Double(width)).rounded())
+            for blade in 0..<clump.blades {
+                let offset = blade - clump.blades / 2
+                let height = max(2, clump.height - abs(offset))
+                let bend = Int(
+                    (breeze * 0.8
+                        + sin(time * 0.9 + clump.phase + Double(blade) * 0.6) * 0.6
+                    ).rounded()
+                )
+                let topX = x + offset + bend
+                let topY = groundTop - height
+                canvas.drawLine(
+                    fromX: x + offset,
+                    fromY: groundTop - 1,
+                    toX: topX,
+                    toY: topY,
+                    thickness: 1,
+                    color: base
+                )
+                if height > 3 {
+                    canvas.setPixel(topX, topY, color: tip)
+                }
+            }
+        }
+    }
+
+    /// Dense little flower patches between the tall grass. They use the same
+    /// species as the single stems but sit lower, so the meadow reads as a bed
+    /// rather than a row of lollipops.
+    private static func drawFlowerClusters(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        let stemColor = palette.grass.mixed(with: .black, amount: 0.14)
+        for cluster in Environment.flowerClusters {
+            let baseX = Int((cluster.xFraction * Double(width)).rounded())
+            let colors = flowerColors(for: cluster.kind, palette: palette)
+            let spacing = max(3, cluster.spread)
+            for index in 0..<cluster.count {
+                let offset = (index - cluster.count / 2) * spacing
+                let sway = Int(
+                    (sin(time * 1.1 + cluster.phase + Double(index) * 0.9) * 0.8).rounded()
+                )
+                let x = baseX + offset
+                let topY = groundTop - 2 - (index % 2)
+                canvas.drawLine(
+                    fromX: x,
+                    fromY: groundTop - 1,
+                    toX: x + sway,
+                    toY: topY,
+                    thickness: 1,
+                    color: stemColor
+                )
+                canvas.fill(PixelRect(x: x + sway - 1, y: topY - 1, width: 3, height: 1), color: colors.petal)
+                canvas.setPixel(x + sway, topY - 1, color: colors.center)
+                canvas.setPixel(x + sway, topY, color: colors.petal)
+            }
+        }
+    }
+
+    /// A mossy fallen log on the right, half in the cat's roaming space. It is
+    /// background only; the cat draws over it, so it never blocks the pet area.
+    private static func drawFallenLog(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        width: Int
+    ) {
+        let x = Int((Double(width) * Environment.fallenLog.xFraction).rounded())
+        let logWidth = Environment.fallenLog.width
+        guard x > 8, x + logWidth < width - 2 else { return }
+
+        let night = palette.nightness
+        let bark = RGB(hex: 0x81543B).mixed(with: palette.skyMid, amount: night * 0.42)
+        let barkDark = RGB(hex: 0x5F3B2B).mixed(with: palette.skyMid, amount: night * 0.42)
+        let barkLight = RGB(hex: 0xA57452).mixed(with: palette.skyMid, amount: night * 0.42)
+        let moss = RGB(hex: 0x5F9A50).mixed(with: palette.skyMid, amount: night * 0.4)
+        let y = groundTop
+
+        canvas.fillEllipse(
+            in: PixelRect(x: x + 2, y: y + 3, width: logWidth - 4, height: 1),
+            color: palette.ground.mixed(with: .black, amount: 0.24)
+        )
+        canvas.fillRounded(
+            PixelRect(x: x, y: y, width: logWidth, height: 3),
+            radius: 1,
+            color: bark
+        )
+        canvas.fill(PixelRect(x: x + 2, y: y, width: logWidth - 6, height: 1), color: barkLight)
+        canvas.fill(PixelRect(x: x + 4, y: y + 1, width: 2, height: 1), color: barkDark)
+        canvas.fill(PixelRect(x: x + 12, y: y + 2, width: 4, height: 1), color: barkDark)
+
+        // End grain and a mossy cap.
+        canvas.fill(PixelRect(x: x + logWidth - 3, y: y, width: 3, height: 3), color: barkDark)
+        canvas.setPixel(x + logWidth - 2, y + 1, color: barkLight)
+        canvas.fill(PixelRect(x: x + 3, y: y - 1, width: 5, height: 1), color: moss)
+        canvas.setPixel(x + 10, y - 1, color: moss)
+        canvas.setPixel(x + logWidth - 5, y, color: moss)
+
+        // A little branch stub with a leaf.
+        canvas.setPixel(x + 7, y - 1, color: barkDark)
+        canvas.setPixel(x + 7, y - 2, color: barkDark)
+        canvas.setPixel(x + 8, y - 3, color: palette.grass.mixed(with: .white, amount: 0.08))
+
+        // Two mushrooms and a snail make the log a tiny habitat of its own.
+        let stem = RGB(hex: 0xF0DFC0).mixed(with: palette.skyMid, amount: night * 0.45)
+        let cap = RGB(hex: 0xD95B55).mixed(with: palette.skyMid, amount: night * 0.45)
+        canvas.fill(PixelRect(x: x + 4, y: y - 1, width: 1, height: 1), color: stem)
+        canvas.fill(PixelRect(x: x + 3, y: y - 2, width: 3, height: 1), color: cap)
+        canvas.setPixel(x + 4, y - 3, color: cap)
+        canvas.fill(PixelRect(x: x + 10, y: y - 1, width: 1, height: 1), color: stem)
+        canvas.fill(PixelRect(x: x + 9, y: y - 2, width: 2, height: 1), color: cap)
+
+        let shell = RGB(hex: 0xD9A24E).mixed(with: palette.skyMid, amount: night * 0.42)
+        let shellDark = RGB(hex: 0x9A672F).mixed(with: palette.skyMid, amount: night * 0.42)
+        let snail = RGB(hex: 0xE8D3B4).mixed(with: palette.skyMid, amount: night * 0.42)
+        canvas.fill(PixelRect(x: x + 16, y: y - 1, width: 4, height: 1), color: snail)
+        canvas.fill(PixelRect(x: x + 18, y: y - 3, width: 3, height: 2), color: shell)
+        canvas.setPixel(x + 19, y - 2, color: shellDark)
+        canvas.setPixel(x + 20, y - 4, color: shellDark)
+    }
+
+    private static func fencePostX(width: Int, index: Int) -> Int {
+        let start = Int((Double(width) * 0.69).rounded())
+        let end = Int((Double(width) * 0.77).rounded())
+        let gap = max(2, (end - start) / 4)
+        return min(end, start + index * gap)
+    }
+
+    /// A bluebird on the fence: the one warm-blue accent that moves. It only
+    /// appears in daylight, when its color can sing against the meadow.
+    private static func drawBluebird(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        guard palette.nightness < 0.35 else { return }
+        let x = fencePostX(width: width, index: 1)
+        let y = groundTop - 8 + Int((sin(time * 0.7) * 0.4).rounded())
+
+        let back = RGB(hex: 0x4C83C4)
+        let wing = RGB(hex: 0x35629E)
+        let chest = RGB(hex: 0xE8A06A)
+        let beak = RGB(hex: 0xE7B84F)
+
+        canvas.fill(PixelRect(x: x, y: y, width: 2, height: 1), color: back)
+        canvas.fill(PixelRect(x: x - 1, y: y + 1, width: 4, height: 2), color: back)
+        canvas.setPixel(x + 2, y + 1, color: chest)
+        canvas.setPixel(x + 3, y + 1, color: beak)
+        canvas.setPixel(x + 1, y + 1, color: RGB(hex: 0x1F2A3A))
+        canvas.setPixel(x, y + 2, color: wing)
+        canvas.setPixel(x - 2, y + 2, color: wing)
+        canvas.setPixel(x - 1, y + 2, color: wing)
+        canvas.setPixel(x, y + 3, color: beak)
+        canvas.setPixel(x + 1, y + 3, color: beak)
+    }
+
+    private static func drawButterfly(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        guard palette.nightness < 0.4 else { return }
+        let x = Int((Double(width) * 0.44).rounded()) + Int((sin(time * 0.42 + 0.6) * 16).rounded())
+        let y = groundTop - 7 + Int((sin(time * 0.85 + 1.2) * 2).rounded())
+        guard x > 2, x < width - 2 else { return }
+
+        let petal = RGB(hex: 0xFFD36E).mixed(with: palette.skyMid, amount: palette.nightness * 0.4)
+        let edge = RGB(hex: 0xE08A4C).mixed(with: palette.skyMid, amount: palette.nightness * 0.4)
+        let open = sin(time * 8.5) > 0
+
+        canvas.setPixel(x, y, color: RGB(hex: 0x3B2B28))
+        canvas.setPixel(x - 1, y, color: petal)
+        canvas.setPixel(x + 1, y, color: petal)
+        if open {
+            canvas.setPixel(x - 1, y - 1, color: edge)
+            canvas.setPixel(x + 1, y - 1, color: edge)
+        } else {
+            canvas.setPixel(x - 1, y + 1, color: edge)
+            canvas.setPixel(x + 1, y + 1, color: edge)
+        }
+    }
+
+    private static func drawBee(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        guard palette.nightness < 0.35 else { return }
+        let x = Int((Double(width) * 0.55).rounded()) + Int((sin(time * 0.8 + 2.2) * 10).rounded())
+        let y = groundTop - 6 + Int((cos(time * 1.3) * 1.4).rounded())
+        guard x > 1, x < width - 2 else { return }
+
+        let body = RGB(hex: 0xF2C14E)
+        canvas.setPixel(x, y, color: body)
+        canvas.setPixel(x + 1, y, color: RGB(hex: 0x3A2A20))
+        canvas.blendPixel(x, y - 1, color: .white, amount: 0.55)
+        canvas.blendPixel(x + 1, y - 1, color: .white, amount: 0.35)
+    }
+
+    /// Dandelion fluff drifting across the whole meadow. A very quiet layer
+    /// that rewards looking closely without pulling attention from the cat.
+    private static func drawDandelionSeeds(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        guard palette.nightness < 0.5 else { return }
+        let fluff = palette.cloud.mixed(with: .white, amount: 0.55)
+        let stem = fluff.mixed(with: palette.skyMid, amount: 0.28)
+
+        for seed in Environment.dandelionSeeds {
+            let travel = (seed.xFraction + time * seed.speed).truncatingRemainder(dividingBy: 1)
+            let x = Int((travel * Double(width)).rounded())
+            let baseY = 5 + Int((seed.phase * 11).rounded())
+            let y = baseY + Int((sin(time * seed.sway + seed.phase * 6.28) * 1.4).rounded())
+            guard x > 1, x < width - 2 else { continue }
+
+            canvas.blendPixel(x, y, color: fluff, amount: 0.8)
+            canvas.blendPixel(x - 1, y, color: fluff, amount: 0.34)
+            canvas.blendPixel(x + 1, y, color: fluff, amount: 0.34)
+            canvas.blendPixel(x, y + 1, color: stem, amount: 0.4)
+        }
+    }
+
+    /// A few blades in the nearest plane, drawn after the cat but kept below
+    /// the paws so the petting target stays clean.
+    private static func drawForegroundGrass(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        time: Double,
+        width: Int
+    ) {
+        let color = palette.grass.mixed(with: .black, amount: 0.3)
+        let light = color.mixed(with: .white, amount: 0.14)
+        let clumps: [(fraction: Double, height: Int, phase: Double)] = [
+            (0.03, 3, 0.4),
+            (0.11, 2, 1.7),
+            (0.30, 3, 2.9),
+            (0.49, 2, 4.2),
+            (0.65, 3, 5.1),
+            (0.84, 2, 0.9),
+            (0.97, 3, 3.6),
+        ]
+
+        for clump in clumps {
+            let x = Int((clump.fraction * Double(width)).rounded())
+            let bend = Int(
+                (sin(time * 1.2 + clump.phase) * 0.8
+                    + sin(time * 0.37 + 0.4) * 0.4
+                ).rounded()
+            )
+            canvas.drawLine(
+                fromX: x,
+                fromY: barHeight - 1,
+                toX: x + bend,
+                toY: barHeight - clump.height,
+                thickness: 1,
+                color: color
+            )
+            canvas.setPixel(x + bend, barHeight - clump.height, color: light)
+        }
     }
 
     // MARK: - Cherry tree
@@ -914,6 +1381,43 @@ private enum Environment {
         let xFraction: Double
     }
 
+    struct TallGrass {
+        let xFraction: Double
+        let blades: Int
+        let height: Int
+        let phase: Double
+    }
+
+    struct FlowerCluster {
+        let xFraction: Double
+        let count: Int
+        let kind: FlowerKind
+        let spread: Int
+        let phase: Double
+    }
+
+    struct SkyBird {
+        let phase: Double
+        let y: Int
+    }
+
+    struct DandelionSeed {
+        let xFraction: Double
+        let phase: Double
+        let speed: Double
+        let drift: Double
+        let sway: Double
+    }
+
+    struct Cottage {
+        let xFraction: Double
+    }
+
+    struct FallenLog {
+        let xFraction: Double
+        let width: Int
+    }
+
     static let stars: [Star] = {
         var rng = SplitMix64(seed: 0x5EED_51A2)
         return (0..<46).map { _ in
@@ -979,6 +1483,46 @@ private enum Environment {
         Bush(xFraction: 0.56, width: 10, height: 4, flowers: false),
         Bush(xFraction: 0.95, width: 8, height: 3, flowers: true),
     ]
+
+    static let tallGrass: [TallGrass] = [
+        TallGrass(xFraction: 0.07, blades: 4, height: 5, phase: 0.3),
+        TallGrass(xFraction: 0.21, blades: 5, height: 4, phase: 1.2),
+        TallGrass(xFraction: 0.33, blades: 4, height: 6, phase: 2.1),
+        TallGrass(xFraction: 0.46, blades: 5, height: 4, phase: 3.4),
+        TallGrass(xFraction: 0.58, blades: 4, height: 5, phase: 4.6),
+        TallGrass(xFraction: 0.71, blades: 5, height: 6, phase: 5.2),
+        TallGrass(xFraction: 0.88, blades: 4, height: 4, phase: 0.9),
+    ]
+
+    static let flowerClusters: [FlowerCluster] = [
+        FlowerCluster(xFraction: 0.17, count: 4, kind: .daisy, spread: 4, phase: 0.2),
+        FlowerCluster(xFraction: 0.29, count: 3, kind: .rose, spread: 3, phase: 1.4),
+        FlowerCluster(xFraction: 0.43, count: 4, kind: .buttercup, spread: 4, phase: 2.7),
+        FlowerCluster(xFraction: 0.55, count: 3, kind: .lavender, spread: 3, phase: 4.1),
+        FlowerCluster(xFraction: 0.69, count: 4, kind: .poppy, spread: 4, phase: 5.3),
+    ]
+
+    static let skyBirds: [SkyBird] = [
+        SkyBird(phase: 0.0, y: 7),
+        SkyBird(phase: 12.0, y: 9),
+        SkyBird(phase: 24.0, y: 6),
+    ]
+
+    static let dandelionSeeds: [DandelionSeed] = {
+        var rng = SplitMix64(seed: 0xDA0D_E1E0)
+        return (0..<8).map { _ in
+            DandelionSeed(
+                xFraction: rng.double(in: 0.08...0.9),
+                phase: rng.unitDouble(),
+                speed: rng.double(in: 0.012...0.026),
+                drift: rng.double(in: 0.7...1.6),
+                sway: rng.double(in: 0.8...1.8)
+            )
+        }
+    }()
+
+    static let cottage = Cottage(xFraction: 0.60)
+    static let fallenLog = FallenLog(xFraction: 0.93, width: 24)
 
     static let fallingPetals: [FallingPetal] = {
         var rng = SplitMix64(seed: 0xFA11_1E60)
