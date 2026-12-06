@@ -59,8 +59,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         )
         brain.walk(to: 330)
 
-        stage = StageView(width: stageWidth, brain: brain)
+        stage = StageView(
+            width: stageWidth,
+            brain: brain,
+            selection: saved.selection
+        )
         stage.onEscape = { [weak self] in self?.escapeTapped() }
+        stage.onSelectionChange = { [weak self] in
+            self?.saveState()
+        }
         if let preference = UserDefaults.standard.object(forKey: TouchPetInfo.escapeKeyDefaultsKey) as? Bool {
             stage.showEscapeKey = preference
         } else {
@@ -142,7 +149,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         PrivateTouchBar.showCloseBoxWhenFrontMost(false)
         isPresented = true
         stage.start()
-        menuBar.refresh()
     }
 
     private func hide() {
@@ -151,7 +157,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         isPresented = false
         stage.stop()
         saveState()
-        menuBar.refresh()
     }
 
     @objc private func trayTapped() {
@@ -167,19 +172,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     private func configureMenu() {
         menuBar.stateProvider = { [weak self] in
-            guard let self else {
-                return MenuBarController.Snapshot(happinessPercent: 0, totalPets: 0, escapeEnabled: true)
-            }
+            guard let self else { return .empty }
             return MenuBarController.Snapshot(
                 happinessPercent: stage.brain.happinessPercent,
                 totalPets: stage.brain.totalPets,
-                escapeEnabled: stage.showEscapeKey
+                escapeEnabled: stage.showEscapeKey,
+                selection: stage.selection
             )
         }
         menuBar.onShow = { [weak self] in self?.present() }
         menuBar.onHide = { [weak self] in self?.hide() }
         menuBar.onToggleEscape = { [weak self] in self?.toggleEscapeKey() }
         menuBar.onAccessibilitySettings = { [weak self] in self?.openAccessibilitySettings() }
+        menuBar.onSelectScene = { [weak self] scene in self?.stage.select(scene: scene) }
+        menuBar.onSelectCharacter = { [weak self] character in
+            self?.stage.select(character: character)
+        }
+        menuBar.onSurprise = { [weak self] in self?.stage.surprise() }
         menuBar.onAbout = { [weak self] in self?.showAbout() }
         menuBar.onQuit = { NSApp.terminate(nil) }
     }
@@ -187,7 +196,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private func toggleEscapeKey() {
         stage.showEscapeKey.toggle()
         UserDefaults.standard.set(stage.showEscapeKey, forKey: TouchPetInfo.escapeKeyDefaultsKey)
-        menuBar.refresh()
     }
 
     /// The Escape key exists for Touch Bar Macs that have no physical Escape

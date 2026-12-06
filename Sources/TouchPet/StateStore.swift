@@ -1,4 +1,5 @@
 import Foundation
+import TouchPetKit
 import os
 
 /// What survives between launches. Kept deliberately small and local.
@@ -6,8 +7,37 @@ struct PetState: Codable, Equatable {
     var happiness: Double
     var totalPets: Int
     var lastSeen: Date
+    var selection: WorldSelection
 
-    static let fresh = PetState(happiness: 0.6, totalPets: 0, lastSeen: .distantPast)
+    static let fresh = PetState(
+        happiness: 0.6,
+        totalPets: 0,
+        lastSeen: .distantPast,
+        selection: .default
+    )
+
+    init(
+        happiness: Double,
+        totalPets: Int,
+        lastSeen: Date,
+        selection: WorldSelection = .default
+    ) {
+        self.happiness = happiness
+        self.totalPets = totalPets
+        self.lastSeen = lastSeen
+        self.selection = selection
+    }
+
+    /// State files written before v0.2 have no selection; keep them working
+    /// instead of resetting the cat's happiness.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        happiness = try container.decode(Double.self, forKey: .happiness)
+        totalPets = try container.decode(Int.self, forKey: .totalPets)
+        lastSeen = try container.decode(Date.self, forKey: .lastSeen)
+        selection = try container.decodeIfPresent(WorldSelection.self, forKey: .selection)
+            ?? .default
+    }
 }
 
 /// Reads and writes `~/Library/Application Support/TouchPet/state.json`.

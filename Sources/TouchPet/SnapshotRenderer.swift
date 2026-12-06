@@ -22,6 +22,7 @@ enum SnapshotRenderer {
         let state: SceneState
         let hour: Double
         let time: Double
+        var selection: WorldSelection = .default
     }
 
     static func renderAll(to directory: URL) throws {
@@ -112,6 +113,27 @@ enum SnapshotRenderer {
                 hour: 10.5,
                 time: 11
             ),
+            Shot(
+                name: "08-autumn.png",
+                state: SceneState(catX: 300, catPose: walking),
+                hour: 18.6,
+                time: 12,
+                selection: WorldSelection(scene: .autumnHollow, character: .biscuit)
+            ),
+            Shot(
+                name: "09-snowfall.png",
+                state: SceneState(catX: 330, catPose: sitting),
+                hour: 21.2,
+                time: 13,
+                selection: WorldSelection(scene: .snowfallPines, character: .pip)
+            ),
+            Shot(
+                name: "10-seaside.png",
+                state: SceneState(catX: 320, catPose: sitting),
+                hour: 18.7,
+                time: 14,
+                selection: WorldSelection(scene: .seasideDusk, character: .miso)
+            ),
         ]
 
         for shot in shots {
@@ -121,13 +143,144 @@ enum SnapshotRenderer {
                     width: width,
                     hour: shot.hour,
                     time: shot.time
-                )
+                ),
+                selection: shot.selection
             )
-            guard let data = canvas.pngData(scale: 2) else {
-                throw SnapshotError.cannotEncode(shot.name)
-            }
-            try data.write(to: directory.appendingPathComponent(shot.name))
-            print("wrote \(directory.appendingPathComponent(shot.name).path)")
+            try write(canvas, named: shot.name, to: directory)
         }
+
+        try renderPackPreviews(to: directory)
+
+        // A halfway frame of the switch, kept as documentation for the dither.
+        let cherry = WorldRenderer.render(
+            state: SceneState(catX: 310, catPose: sitting),
+            options: SceneOptions(width: width, hour: 17.5, time: 15),
+            selection: WorldSelection(scene: .cherryMeadow, character: .mochi)
+        )
+        let autumn = WorldRenderer.render(
+            state: SceneState(catX: 310, catPose: sitting),
+            options: SceneOptions(width: width, hour: 17.5, time: 15),
+            selection: WorldSelection(scene: .autumnHollow, character: .miso)
+        )
+        try write(
+            Canvas.ditherTransition(from: cherry, to: autumn, progress: 0.5),
+            named: "11-crossfade.png",
+            to: directory
+        )
+
+        try write(
+            renderPackSheet(hour: 10.5, time: 16),
+            named: "12-packs-day.png",
+            to: directory
+        )
+        try write(
+            renderPackSheet(hour: 22, time: 16),
+            named: "13-packs-night.png",
+            to: directory
+        )
+
+        var captioned = WorldRenderer.render(
+            state: SceneState(catX: 330, catPose: sitting),
+            options: SceneOptions(width: width, hour: 18.6, time: 17),
+            selection: WorldSelection(scene: .autumnHollow, character: .pip)
+        )
+        SceneCaption.draw(
+            SceneCaption.text(scene: .autumnHollow, character: .pip),
+            accent: SceneCatalog.style(for: .autumnHollow).accent,
+            into: &captioned,
+            elapsed: 0.75
+        )
+        try write(captioned, named: "14-caption.png", to: directory)
+    }
+
+    /// Four scenes down, four companions across. The sheet is the review and
+    /// documentation image for the whole matrix.
+    private static func renderPackSheet(hour: Double, time: Double) -> Canvas {
+        let cellWidth = 140
+        let cellHeight = WorldRenderer.barHeight
+        let gutter = 6
+        var result = Canvas(
+            width: cellWidth * 4 + gutter * 5,
+            height: cellHeight * 4 + gutter * 5,
+            color: RGB(hex: 0x0B1118)
+        )
+
+        for (row, scene) in SceneCatalog.all.enumerated() {
+            for (column, character) in PetID.allCases.enumerated() {
+                var pose = CatPose()
+                pose.sitting = true
+                let cell = WorldRenderer.render(
+                    state: SceneState(catX: Double(cellWidth) / 2, catPose: pose),
+                    options: SceneOptions(width: cellWidth, hour: hour, time: time),
+                    selection: WorldSelection(scene: scene, character: character)
+                )
+                result.blit(
+                    cell,
+                    x: gutter + column * (cellWidth + gutter),
+                    y: gutter + row * (cellHeight + gutter)
+                )
+            }
+        }
+        return result
+    }
+
+    /// The same 140 pt preview the menu builds, for every scene/companion pair.
+    private static func renderPackPreviews(to directory: URL) throws {
+        let previewWidth = 140
+
+        for scene in SceneCatalog.all {
+            for character in PetID.allCases {
+                var pose = CatPose()
+                pose.sitting = true
+                let canvas = WorldRenderer.render(
+                    state: SceneState(catX: Double(previewWidth) / 2, catPose: pose),
+                    options: SceneOptions(
+                        width: previewWidth,
+                        hour: SceneCatalog.style(for: scene).previewHour,
+                        time: 3
+                    ),
+                    selection: WorldSelection(scene: scene, character: character)
+                )
+                try write(
+                    canvas,
+                    named: "packs/\(scene.rawValue)-\(character.rawValue).png",
+                    to: directory,
+                    scale: 2
+                )
+            }
+        }
+
+        var sitting = CatPose()
+        sitting.sitting = true
+        for character in PetID.allCases {
+            let sprite = PetSprite.render(
+                sitting,
+                character: PetCatalog.character(for: character)
+            )
+            try write(
+                sprite,
+                named: "characters/\(character.rawValue).png",
+                to: directory,
+                scale: 3
+            )
+        }
+    }
+
+    private static func write(
+        _ canvas: Canvas,
+        named name: String,
+        to directory: URL,
+        scale: Int = 2
+    ) throws {
+        let url = directory.appendingPathComponent(name)
+        guard let data = canvas.pngData(scale: scale) else {
+            throw SnapshotError.cannotEncode(name)
+        }
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: url)
+        print("wrote \(url.path)")
     }
 }

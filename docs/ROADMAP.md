@@ -1,6 +1,6 @@
 # TouchPet 0.2 — Living World
 
-**Status:** planned · implementation not started · target 0.2.0
+**Status:** M5 complete · M6 complete · M7 release polish next · target 0.2.0
 
 This roadmap covers the next pass: fixing the cat's silhouette and movement,
 turning the meadow into a layered living place, and adding selectable scene
@@ -206,8 +206,9 @@ About TouchPet
 Quit TouchPet
 ```
 
-- Every item gets a small rendered preview: a 44 × 14 scene thumbnail and a
-  24 × 16 companion sprite, cached at menu-open time.
+- Every scene gets a 140 × 30 preview rendered with the current companion,
+  exported at 2× density so it stays sharp in the menu. Every companion gets
+  a sitting-sprite preview. Both are cached at menu-open time.
 - Checkmarks show the active pair; the header includes both names.
 - **Surprise Me** picks a valid pair and persists it.
 - Selection saves immediately to `state.json`, not on the 60 s housekeeping
@@ -236,57 +237,60 @@ Quit TouchPet
 ```
 TouchPetKit
   SceneID, SceneStyle, SceneCatalog      data-driven scene definitions
-  ScenePainter                           drawSky / drawFar / drawMid / drawGround / drawFX
-  SceneAmbience                          deterministic time-based ambient motion
-  PaletteKeyframes                        per-scene time-of-day colours
+  Scenes/<Name>.swift                    backdrop, ground, ambience, foreground
+  SceneCaption                           switch plate and fade timing
   PetID, PetCharacter, PetCatalog         companion definitions
-  PetMorphology                          cat / dog / bunny body hooks
+  CatSprite.Morphology                    cat / sleek / fluffy / dog hooks
   PetSprite                              shared quadruped rig, per-character parts
   WorldRenderer                          composes one frame from a pack
 TouchPet
-  SelectionStore                         scene + companion IDs in state.json
+  PetState + StateStore                  happiness and WorldSelection in state.json
   MenuBarController                      submenus, previews, checkmarks
   StageView                              frame loop, crossfade, caption
+  SnapshotRenderer                       scene, pack, and character review images
 ```
 
 ### Key decisions
 
 - `WorldRenderer.render` gains a `WorldSelection` parameter with defaults, so
   existing tests and snapshot calls keep working.
-- `SceneStyle` owns palette keyframes, hero placement, prop data, and an
-  ambience descriptor. Painters are small structs, not a 2,000-line switch.
+- `SceneStyle` owns the tagline, accent, and preview hour; the catalogue owns
+  the per-scene palette grade. Painters are per-scene enum namespaces, not a
+  2,000-line switch.
 - `PetCharacter` owns coat colours, morphology, accessory, and gait tuning.
   `PetSprite` branches on morphology, not on character identity, so a new cat
   is mostly data.
-- Selections live in `PetState` as optional strings for backward-compatible
-  decoding.
+- Selections live in `PetState` as a `WorldSelection` with optional decoding;
+  old state files and unknown IDs fall back without losing happiness.
 - Menu previews are rendered once on menu open and cached; they never enter
   the 30 fps path.
-- The crossfade blends two already-rendered canvases for 0.45 s. No new
-  rendering path, no extra layers on the Touch Bar.
+- The crossfade dithers two canvases rendered from the same `SceneState`, so
+  the cat keeps walking, and no extra layers or rendering paths are added.
 
 ### File plan
 
 ```
 Sources/TouchPetKit/
   Scenes/SceneCatalog.swift
-  Scenes/SceneStyle.swift
-  Scenes/CherryMeadowScene.swift
-  Scenes/AutumnHollowScene.swift
-  Scenes/SnowfallPinesScene.swift
-  Scenes/SeasideDuskScene.swift
-  Scenes/LanternStreetScene.swift        stretch
-  Characters/PetCharacter.swift
+  Scenes/SceneCaption.swift
+  Scenes/AutumnHollow.swift
+  Scenes/SnowfallPines.swift
+  Scenes/SeasideDusk.swift
+  Scenes/LanternStreet.swift              stretch
   Characters/PetCatalog.swift
   Characters/PetSprite.swift
-  Characters/QuadrupedRig.swift
+  CatSprite.swift                         shared rig + morphology
+  WorldRenderer.swift                     Cherry Meadow painter + dispatch
 Sources/TouchPet/
-  SelectionStore.swift
+  StateStore.swift                        PetState + WorldSelection
+  MenuBarController.swift                 submenus and previews
+  StageView.swift                         crossfade and caption
+  SnapshotRenderer.swift                  review matrix
 Tests/TouchPetKitTests/
   SceneCatalogTests.swift
+  ScenePackTests.swift
   PetCatalogTests.swift
-  PetSpriteTests.swift
-  SelectionPersistenceTests.swift
+  WorldRendererTests.swift
 ```
 
 ---
@@ -298,9 +302,9 @@ Tests/TouchPetKitTests/
 | Average CPU | ≤ 5 % | measure every scene; cache static layers if needed |
 | Physical footprint | ≤ 16 MB | no image assets, no per-frame buffers retained |
 | Threads | ≤ 8 | one timer, one render path |
-| Frame CPU | ≤ 8 ms | primitives are cheap; ambient loops are O(1) |
+| Frame CPU | ≤ 8 ms | measured 0.080–0.132 ms per scene (release, 620 × 30) |
 | Bundle | ≤ 1 MB | procedural art only |
-| Crossfade | 0.45 s | two canvases only during the switch |
+| Crossfade | 0.45 s | measured 0.282 ms per transition frame |
 
 If a scene exceeds budget, cache its static sky/hills/hero layers per hour
 bucket and redraw only animated overlays. Do not lower the frame rate first.
@@ -322,9 +326,10 @@ bucket and redraw only animated overlays. Do not lower the frame rate first.
 
 ### Snapshot matrix
 
-- Day, dusk, and night for every scene at 620 × 30 (2× export).
+- Day and night for every scene at 620 × 30 (2× export).
+- A 4 × 4 day sheet and a 4 × 4 night sheet covering every scene/companion
+  pair, plus the exact 140 × 30 menu previews.
 - A pose sheet for every companion: idle, walk, sit, sleep, happy.
-- One combined gallery image per scene/companion pair for the README.
 - Review at 1× first; if it does not read at 1×, it is not done.
 
 ### Manual hardware checklist
@@ -352,13 +357,13 @@ without losing the cat as the focal point.
 
 ### M6 — Scene and companion packs
 
-- [ ] M6.1 Introduce `SceneStyle`, `SceneCatalog`, `WorldSelection` with no
+- [x] M6.1 Introduce `SceneStyle`, `SceneCatalog`, `WorldSelection` with no
       visual change.
-- [ ] M6.2 Add Autumn Hollow, Snowfall Pines, Seaside Dusk one at a time.
-- [ ] M6.3 Introduce `PetCharacter`, shared quadruped rig, Pip, Miso, Biscuit.
-- [ ] M6.4 Menu submenus, previews, checkmarks, Surprise Me.
-- [ ] M6.5 Persistence, fallbacks, crossfade, caption.
-- [ ] M6.6 Snapshot matrix, tests, docs, performance for every pack.
+- [x] M6.2 Add Autumn Hollow, Snowfall Pines, Seaside Dusk one at a time.
+- [x] M6.3 Introduce `PetCharacter`, shared quadruped rig, Pip, Miso, Biscuit.
+- [x] M6.4 Menu submenus, previews, checkmarks, Surprise Me.
+- [x] M6.5 Persistence, fallbacks, crossfade, caption.
+- [x] M6.6 Snapshot matrix, tests, docs, performance for every pack.
 
 **Done when:** every scene and companion can be chosen from the menu bar,
 switches smoothly, and survives relaunch within budget.
@@ -383,7 +388,7 @@ switches smoothly, and survives relaunch within budget.
 | Scene packs fork the renderer | Shared `ScenePainter` seams and palette keyframes; catalogue additions only |
 | Characters become palette swaps | Morphology hooks, distinct ears/tails/accessories/gaits, silhouette test |
 | Performance regresses | Per-scene 20-sample measurement, static-layer cache, budget gate |
-| Menu previews slow opening | Render at menu open, cache per selection, 44 × 14 and 24 × 16 only |
+| Menu previews slow opening | Render at menu open, cache per selection, 140 × 30 at 2× only |
 | Older state files break | Optional IDs with validated fallbacks; migration test |
 
 ---

@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M3 complete · M4 docs in progress · v0.2 planned · **Version:** 0.1.0
+**Status:** M5 and M6 complete · M7 release polish next · **Version:** 0.1.0
 
 ---
 
@@ -60,8 +60,15 @@ suit, keeps the front-facing sit, adds depth and ambient life to the meadow,
 then introduces menu-selected scene and companion packs.
 
 The menu bar item (🐾) shows happiness, toggles the bar, toggles the Esc key,
-and quits. Happiness, total pets, and last-seen time persist across launches.
-v0.2 adds the active scene and companion to the same menu.
+and quits. It also carries the scene and companion pickers: four places and
+four companions, each with a rendered preview and a checkmark. **Surprise
+Me** picks a new pair. Switching is a 0.45 s ordered-dither crossfade with a
+1.5 s pixel-font caption, and the cat keeps walking through it.
+
+Happiness, total pets, last-seen time, and the active scene/companion pair
+persist across launches. Old state files and unknown pack IDs fall back to
+Cherry Meadow + Mochi. See [PACKS.md](PACKS.md) for the roster, the
+add-a-pack guide, and measured per-pack timings.
 
 ### Safety and courtesy
 
@@ -88,18 +95,19 @@ required.
 ```
 TouchPetKit   pure logic + rendering (no AppKit)
   RGB, Canvas, PixelFont      pixel buffer and drawing primitives
-  Palette, WorldRenderer      time-of-day world scene
-  CatSprite, CatPose          procedural pixel cat
+  Palette, WorldRenderer      time-of-day frame composition and dispatch
+  Scenes/                     scene catalogue, painters, switch caption
+  CatSprite, CatPose          procedural quadruped rig + morphology
+  PetSprite, PetCatalog       companion data and shared rig rendering
   Particle                    hearts and Zzz
   PetBrain                    testable state machine + happiness model
-  (v0.2) SceneCatalog, PetCatalog, shared quadruped rig, scene painters
 TouchPet (app)
   AppDelegate, TouchBarHost   NSApplication, private Touch Bar presentation
-  StageView                   NSView that presents frames and handles touches
-  MenuBarController           status item UI
+  StageView                   frame loop, touches, crossfade, caption
+  MenuBarController           status item, scene/companion pickers
   EscapeKey                   CGEvent synthesis + Accessibility prompt
-  StateStore                  JSON persistence
-  Snapshot                    offscreen PNG renders for docs and QA
+  StateStore                  JSON persistence, including WorldSelection
+  SnapshotRenderer            scene, pack, and character PNGs for docs and QA
 ```
 
 ### Rendering
@@ -131,15 +139,16 @@ macOS can be supported by changing one adapter.
 
 - `swift test` — unit tests for canvas primitives, palette interpolation,
   the pet brain, and scene invariants.
-- `make snapshots` — renders day, dusk, night, sleeping, petting, and
-  walking PNGs for visual review; they double as README screenshots.
+- `make snapshots` — renders day, dusk, night, sleeping, petting, walking,
+  every scene, the 4 × 4 day/night pack sheets, the exact menu previews, and
+  companion sprites for visual review; they double as README screenshots.
 - Manual checklist on hardware: presentation, Esc, petting, chasing,
   sleep, wake, hide/show, login items, quit cleanup.
 
 ### Persistence
 
 `~/Library/Application Support/TouchPet/state.json` stores happiness, total
-pets, and last seen. No other files are written.
+pets, last seen, and the active `WorldSelection`. No other files are written.
 
 ---
 
@@ -207,12 +216,12 @@ without losing the cat as the focal point.
 
 ### M6 — Scene and companion packs (v0.2)
 
-- [ ] Introduce scene and character catalogues with no visual change
-- [ ] Add Autumn Hollow, Snowfall Pines, and Seaside Dusk
-- [ ] Add a shared quadruped rig with Pip, Miso, and Biscuit
-- [ ] Menu submenus with previews, checkmarks, and Surprise Me
-- [ ] Persistence, fallbacks, crossfade, and caption
-- [ ] Snapshot matrix, tests, docs, and performance per pack
+- [x] Introduce scene and character catalogues with no visual change
+- [x] Add Autumn Hollow, Snowfall Pines, and Seaside Dusk
+- [x] Add a shared quadruped rig with Pip, Miso, and Biscuit
+- [x] Menu submenus with previews, checkmarks, and Surprise Me
+- [x] Persistence, fallbacks, crossfade, and caption
+- [x] Snapshot matrix, tests, docs, and performance per pack
 
 **Done when:** every scene and companion can be chosen from the menu bar,
 switches smoothly, and survives relaunch within budget.

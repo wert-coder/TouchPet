@@ -82,6 +82,21 @@ public struct Canvas: Equatable, Sendable {
         setPixel(x, y, color: base.mixed(with: color, amount: amount))
     }
 
+    /// Mixes `color` into every pixel of `rect`. Used by translucent overlays
+    /// such as the scene caption plate.
+    public mutating func blend(_ rect: PixelRect, color: RGB, amount: Double) {
+        let clampedX = max(0, rect.x)
+        let clampedY = max(0, rect.y)
+        let clampedMaxX = min(width, rect.maxX)
+        let clampedMaxY = min(height, rect.maxY)
+        guard clampedX < clampedMaxX, clampedY < clampedMaxY else { return }
+        for y in clampedY..<clampedMaxY {
+            for x in clampedX..<clampedMaxX {
+                blendPixel(x, y, color: color, amount: amount)
+            }
+        }
+    }
+
     // MARK: - Shapes
 
     public mutating func fill(_ rect: PixelRect, color: RGB) {
@@ -198,6 +213,43 @@ public struct Canvas: Equatable, Sendable {
     }
 
     // MARK: - Composition
+
+    /// Ordered-dither crossfade used when the scene or companion changes.
+    /// At `progress` 0 the result is `from`; at 1 it is `to`. A 4×4 Bayer
+    /// matrix keeps the transition crisp and deliberately pixelated instead of
+    /// introducing alpha-blurred mush between two sharply drawn scenes.
+    public static func ditherTransition(
+        from: Canvas,
+        to: Canvas,
+        progress: Double
+    ) -> Canvas {
+        guard from.width == to.width, from.height == to.height else {
+            return progress < 0.5 ? from : to
+        }
+        let matrix = ditherMatrix
+        let t = min(max(progress, 0), 1)
+        var result = Canvas(width: from.width, height: from.height)
+        for y in 0..<from.height {
+            for x in 0..<from.width {
+                let threshold = (Double(matrix[(y & 3) * 4 + (x & 3)]) + 0.5) / 16
+                let source = t > threshold ? to : from
+                let offset = (y * from.width + x) * 4
+                result.pixels[offset] = source.pixels[offset]
+                result.pixels[offset + 1] = source.pixels[offset + 1]
+                result.pixels[offset + 2] = source.pixels[offset + 2]
+                result.pixels[offset + 3] = source.pixels[offset + 3]
+            }
+        }
+        return result
+    }
+
+    /// 4×4 Bayer thresholds, 0...15.
+    private static let ditherMatrix = [
+        0, 8, 2, 10,
+        12, 4, 14, 6,
+        3, 11, 1, 9,
+        15, 7, 13, 5,
+    ]
 
     /// Copies opaque pixels from `sprite` onto the canvas. `flipped` mirrors
     /// the sprite horizontally inside the same bounding box.

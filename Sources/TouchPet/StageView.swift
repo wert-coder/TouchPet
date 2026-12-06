@@ -20,23 +20,37 @@ final class StageView: NSView {
     private var interaction: Interaction = .none
     private var escapeFlash: Double = 0
     private var lastEscapeAt: TimeInterval = 0
+    private static let switchDuration: TimeInterval = 0.45
+    private var previousSelection: WorldSelection?
+    private var selectionChangedAt: TimeInterval = 0
+    private var captionStart: TimeInterval?
+    private var captionText = ""
+    private var captionAccent = RGB(hex: 0xFFFFFF)
     /// True once the Touch Bar delivers raw NSTouch events. Gesture
     /// recognizers are only a fallback so a touch never counts twice.
     private var receivedRawTouches = false
 
     private(set) var brain: PetBrain
+    private(set) var selection: WorldSelection
     var showEscapeKey = false {
         didSet { lastTick = ProcessInfo.processInfo.systemUptime }
     }
     var onEscape: (() -> Void)?
+    var onSelectionChange: (() -> Void)?
 
     var currentState: PetState {
-        PetState(happiness: brain.happiness, totalPets: brain.totalPets, lastSeen: Date())
+        PetState(
+            happiness: brain.happiness,
+            totalPets: brain.totalPets,
+            lastSeen: Date(),
+            selection: selection
+        )
     }
 
-    init(width: CGFloat = 1000, brain: PetBrain) {
+    init(width: CGFloat = 1000, brain: PetBrain, selection: WorldSelection = .default) {
         self.designWidth = width
         self.brain = brain
+        self.selection = selection
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: CGFloat(WorldRenderer.barHeight)))
 
         translatesAutoresizingMaskIntoConstraints = false
@@ -109,6 +123,41 @@ final class StageView: NSView {
         brain.pet(toward: brain.x)
     }
 
+    // MARK: - Packs
+
+    func select(scene: SceneID) {
+        apply(WorldSelection(scene: scene, character: selection.character))
+    }
+
+    func select(character: PetID) {
+        apply(WorldSelection(scene: selection.scene, character: character))
+    }
+
+    /// Picks any other scene-and-companion pair. It deliberately changes both
+    /// so the switch feels like a small surprise, not a re-skin.
+    func surprise() {
+        let pairs = SceneID.allCases.flatMap { scene in
+            PetID.allCases.map { WorldSelection(scene: scene, character: $0) }
+        }
+        let candidates = pairs.filter { $0 != selection }
+        guard let next = candidates.randomElement() else { return }
+        apply(next)
+    }
+
+    private func apply(_ next: WorldSelection) {
+        guard next != selection else { return }
+        previousSelection = selection
+        selection = next
+
+        let now = ProcessInfo.processInfo.systemUptime
+        selectionChangedAt = now
+        captionStart = now
+        captionText = SceneCaption.text(scene: next.scene, character: next.character)
+        captionAccent = SceneCatalog.style(for: next.scene).accent
+        onSelectionChange?()
+        renderFrame(hour: Self.localHour(), now: now)
+    }
+
     // MARK: - Frame loop
 
     @objc private func step() {
@@ -128,26 +177,63 @@ final class StageView: NSView {
             escapeFlash = max(0, escapeFlash - delta)
         }
 
-        renderFrame(hour: hour)
+        renderFrame(hour: hour, now: now)
     }
 
     private func renderFrameIfIdle() {
         renderFrame(hour: Self.localHour())
     }
 
-    private func renderFrame(hour: Double) {
+    private func renderFrame(hour: Double, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let width = max(1, Int(bounds.width.rounded()))
         let state = SceneState(catX: brain.x, catPose: brain.catPose(), particles: brain.particles)
-        let canvas = WorldRenderer.render(
-            state: state,
-            options: SceneOptions(
-                width: width,
-                hour: hour,
-                time: brain.animationTime,
-                showEscapeKey: showEscapeKey,
-                escapePressed: escapeFlash > 0
-            )
+        let options = SceneOptions(
+            width: width,
+            hour: hour,
+            time: brain.animationTime,
+            showEscapeKey: showEscapeKey,
+            escapePressed: escapeFlash > 0
         )
+
+        var canvas: Canvas
+        if let previousSelection {
+            let progress = min(
+                max((now - selectionChangedAt) / Self.switchDuration, 0),
+                1
+            )
+            let from = WorldRenderer.render(
+                state: state,
+                options: options,
+                selection: previousSelection
+            )
+            let to = WorldRenderer.render(
+                state: state,
+                options: options,
+                selection: selection
+            )
+            canvas = Canvas.ditherTransition(from: from, to: to, progress: progress)
+            if progress >= 1 {
+                self.previousSelection = nil
+            }
+        } else {
+            canvas = WorldRenderer.render(state: state, options: options, selection: selection)
+        }
+
+        if let captionStart {
+            let elapsed = now - captionStart
+            if elapsed >= SceneCaption.duration {
+                self.captionStart = nil
+            } else {
+                SceneCaption.draw(
+                    captionText,
+                    accent: captionAccent,
+                    into: &canvas,
+                    elapsed: elapsed,
+                    originX: showEscapeKey ? WorldRenderer.escapeRegionWidth + 4 : 6
+                )
+            }
+        }
+
         layer?.contents = canvas.makeCGImage()
     }
 

@@ -38,8 +38,9 @@ public struct SceneOptions: Sendable {
     }
 }
 
-/// Draws the meadow: sky, celestial body, clouds, hills, grass, fireflies,
-/// the cat, particles, and the escape key.
+/// Composes one frame from the selected pack: shared sky, celestial body,
+/// clouds, cat, particles, and escape key, plus the scene's own backdrop,
+/// ground, ambience, and foreground.
 public enum WorldRenderer {
     public static let barHeight = 30
     public static let groundTop = 24
@@ -59,16 +60,69 @@ public enum WorldRenderer {
         drawStars(&canvas, palette: palette, time: options.time, width: width)
         drawCelestialBody(&canvas, palette: palette, hour: options.hour, width: width)
         drawClouds(&canvas, palette: palette, time: options.time, width: width)
-        drawSkyBirds(&canvas, palette: palette, time: options.time, width: width)
-        drawHills(&canvas, palette: palette, time: options.time, width: width)
-        drawGround(&canvas, palette: palette, time: options.time, width: width)
-        drawCherryTreeBase(&canvas, palette: palette, width: width)
-        drawCherryTree(&canvas, palette: palette, time: options.time, width: width)
-        drawBluebird(&canvas, palette: palette, time: options.time, width: width)
-        drawButterfly(&canvas, palette: palette, time: options.time, width: width)
-        drawBee(&canvas, palette: palette, time: options.time, width: width)
-        drawDandelionSeeds(&canvas, palette: palette, time: options.time, width: width)
-        drawFireflies(&canvas, palette: palette, time: options.time, width: width)
+
+        switch selection.scene {
+        case .cherryMeadow:
+            drawSkyBirds(&canvas, palette: palette, time: options.time, width: width)
+            drawHills(&canvas, palette: palette, time: options.time, width: width)
+            drawGround(&canvas, palette: palette, time: options.time, width: width)
+            drawCherryTreeBase(&canvas, palette: palette, width: width)
+            drawCherryTree(&canvas, palette: palette, time: options.time, width: width)
+            drawBluebird(&canvas, palette: palette, time: options.time, width: width)
+            drawButterfly(&canvas, palette: palette, time: options.time, width: width)
+            drawBee(&canvas, palette: palette, time: options.time, width: width)
+            drawDandelionSeeds(&canvas, palette: palette, time: options.time, width: width)
+            drawFireflies(&canvas, palette: palette, time: options.time, width: width)
+
+        case .autumnHollow:
+            AutumnHollow.drawBackdrop(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+            AutumnHollow.drawGround(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+            AutumnHollow.drawTree(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+            drawFireflies(&canvas, palette: palette, time: options.time, width: width)
+
+        case .snowfallPines:
+            SnowfallPines.drawBackdrop(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+            SnowfallPines.drawGround(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+
+        case .seasideDusk:
+            SeasideDusk.drawBackdrop(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+            SeasideDusk.drawGround(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        }
 
         drawShadow(&canvas, palette: palette, catX: state.catX)
         drawCat(
@@ -76,9 +130,60 @@ public enum WorldRenderer {
             state: state,
             character: PetCatalog.character(for: selection.character)
         )
-        drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
+
+        switch selection.scene {
+        case .cherryMeadow:
+            drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
+        case .autumnHollow:
+            AutumnHollow.drawFallingLeaves(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        case .snowfallPines:
+            SnowfallPines.drawSnowfall(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        case .seasideDusk:
+            SeasideDusk.drawSpray(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        }
+
         drawParticles(&canvas, palette: palette, particles: state.particles)
-        drawForegroundGrass(&canvas, palette: palette, time: options.time, width: width)
+
+        switch selection.scene {
+        case .cherryMeadow:
+            drawForegroundGrass(&canvas, palette: palette, time: options.time, width: width)
+        case .autumnHollow:
+            AutumnHollow.drawForeground(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        case .snowfallPines:
+            SnowfallPines.drawForeground(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        case .seasideDusk:
+            SeasideDusk.drawForeground(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width
+            )
+        }
 
         if options.showEscapeKey {
             drawEscapeKey(&canvas, palette: palette, pressed: options.escapePressed)
@@ -91,7 +196,7 @@ public enum WorldRenderer {
 
     /// A slow, layered breeze. Values stay in roughly `-1...1`; the different
     /// periods keep gusts from looking like a metronome.
-    private static func wind(at time: Double) -> Double {
+    static func wind(at time: Double) -> Double {
         sin(time * 0.37 + 0.4) * 0.5
             + sin(time * 0.71 + 2.1) * 0.3
             + sin(time * 0.17 + 1.3) * 0.2
