@@ -397,3 +397,34 @@ switches smoothly, and survives relaunch within budget.
 5. **Four scenes and four companions ship first.** Lantern Street and Clover
    the bunny are stretch goals, not launch blockers.
 6. **Polish before packs.** M5 must be accepted before M6 starts.
+
+---
+
+## 12. Parked ideas — do not schedule yet
+
+These are deliberately parked. Nothing here starts until M5, M6, and M7 are
+completely finished, documented, and released.
+
+### TouchPet Arcade
+
+A tiny game that lives in the same 620 × 30 strip. Possible directions:
+
+- **Yarn chase:** the cat bats a rolling yarn ball; tap to swat, keep it in
+  play, earn happiness. The ball bounces off the bar edges.
+- **Butterfly catch:** a butterfly drifts across the meadow; time taps to
+  pounce. Misses are gentle, no fail state.
+- **Treat toss:** treats fall from the top; guide the cat to catch them.
+  Score is stored locally and shown in the menu bar.
+
+Constraints for any future game:
+
+- It must not compromise the idle companion experience; the pet returns to
+  its normal scene when a round ends.
+- No new permissions, no network, no accounts, no ads.
+- Same 30 fps CPU canvas and performance budget.
+- The game is opt-in from the menu, never the default state of the bar.
+- Each scene/companion pack should have a small cosmetic hook, not a
+  gameplay fork.
+
+**Status:** idea only. Do not open implementation work until v0.2 is
+released and the field has been quiet for a while.
