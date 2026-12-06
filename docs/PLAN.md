@@ -182,7 +182,7 @@ quits cleanly, restoring the normal Touch Bar.
 - [ ] README with screenshots, install, usage, troubleshooting
 - [ ] ARCHITECTURE and DESIGN docs
 - [ ] CHANGELOG, CONTRIBUTING
-- [ ] Snapshot gallery committed under `docs/media/`
+- [x] Snapshot gallery committed under `docs/media/`
 - [ ] Final pass: naming, comments, dead code, warnings
 
 **Done when:** a stranger can clone, build, install, and understand the
