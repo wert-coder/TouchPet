@@ -428,3 +428,22 @@ Constraints for any future game:
 
 **Status:** idea only. Do not open implementation work until v0.2 is
 released and the field has been quiet for a while.
+
+### Shake the tree
+
+A direct-manipulation idea for the meadow: dragging or tapping the cherry
+tree shakes the branch and releases a burst of petals or leaves. It should
+feel physical, not like a button:
+
+- A short, damped branch wobble (one or two pixels) plus a denser petal
+  burst from the canopy.
+- Petals keep the existing wind/flutter simulation; the burst is a temporary
+  emitter with a cap, not hundreds of permanent particles.
+- The cat can react: look up, flick an ear, or pounce at a falling petal.
+- Works for every scene's hero prop (maple leaves, snow, lantern light) with
+  a small per-scene hook, not a separate interaction system.
+- Touch target is the hero prop, not the cat; petting and calling keep their
+  current hit areas.
+
+**Status:** candidate for M5.2 if the meadow pass is stable; otherwise parked
+for after v0.2. Do not let it delay the cat rig or the pack architecture.
