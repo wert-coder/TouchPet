@@ -1,0 +1,311 @@
+import Foundation
+
+/// The cat's mind: wandering, chasing, petting, sitting, sleeping, and the
+/// particles those moments produce. Pure state plus a tick function so the
+/// whole thing runs in unit tests without a Touch Bar.
+public struct PetBrain: Sendable {
+    public enum Mood: Equatable, Sendable {
+        case idle
+        case walking
+        case sitting
+        case sleeping
+        case happy
+    }
+
+    public private(set) var x: Double
+    public private(set) var mood: Mood = .idle
+    public private(set) var facing: Int = 1
+    public private(set) var walkPhase: Double = 0
+    public private(set) var happiness: Double
+    public private(set) var totalPets: Int
+    public private(set) var particles: [Particle] = []
+    public private(set) var animationTime: Double = 0
+
+    private var width: Double
+    private var targetX: Double?
+    private var speed: Double = 24
+    private var sinceInteraction: Double = 0
+    private var wanderCountdown: Double
+    private var blinkCountdown: Double = 0
+    private var blinkRemaining: Double = 0
+    private var happyRemaining: Double = 0
+    private var zzzCountdown: Double = 0
+    private var petCooldown: Double = 0
+    private var rng: SplitMix64
+
+    // Keep clear of the escape key on the left and the Control Strip on the
+    // right, which is outside the visible app region on some macOS versions.
+    private static let leftMargin = 66.0
+    private static let rightReserve = 240.0
+    private static let maximumParticles = 48
+    private static let maximumTick: Double = 0.25
+
+    public init(
+        x: Double = 320,
+        width: Double = 1000,
+        happiness: Double = 0.6,
+        totalPets: Int = 0,
+        seed: UInt64 = 0x70C4_9E77_0BAD_F00D
+    ) {
+        self.width = max(200, width)
+        self.happiness = min(max(happiness, 0), 1)
+        self.totalPets = max(0, totalPets)
+        self.rng = SplitMix64(seed: seed)
+        self.x = min(max(x, Self.leftMargin), Self.rightEdge(for: self.width))
+        self.wanderCountdown = 3
+    }
+
+    // MARK: - Queries
+
+    public var isAsleep: Bool { mood == .sleeping }
+
+    public var isBlinking: Bool { blinkRemaining > 0 }
+
+    public var happinessPercent: Int { Int((happiness * 100).rounded()) }
+
+    public func catPose() -> CatPose {
+        var pose = CatPose()
+        pose.facing = facing
+        pose.walkPhase = walkPhase
+        pose.tailSway = sin(animationTime * 1.7 + x * 0.015) * 1.2
+
+        switch mood {
+        case .sleeping:
+            pose.sleeping = true
+            pose.eyes = .closed
+        case .sitting:
+            pose.sitting = true
+            pose.eyes = isBlinking ? .blink : .open
+        case .walking:
+            pose.moving = true
+            pose.eyes = isBlinking ? .blink : .open
+        case .happy:
+            pose.eyes = .happy
+        case .idle:
+            pose.eyes = isBlinking ? .blink : .open
+        }
+        return pose
+    }
+
+    // MARK: - Simulation
+
+    public mutating func tick(deltaTime: Double, width: Double, isNight: Bool = false) {
+        let dt = min(max(deltaTime, 0), Self.maximumTick)
+        animationTime += dt
+        self.width = max(200, width)
+        x = min(max(x, Self.leftMargin), Self.rightEdge(for: self.width))
+
+        sinceInteraction += dt
+        petCooldown = max(0, petCooldown - dt)
+
+        updateBlink(deltaTime: dt)
+        updateWalk(deltaTime: dt)
+        updateMood(deltaTime: dt, isNight: isNight)
+        updateParticles(deltaTime: dt)
+        updateSleepParticles(deltaTime: dt)
+    }
+
+    private mutating func updateBlink(deltaTime: Double) {
+        blinkCountdown -= deltaTime
+        if blinkCountdown <= 0 {
+            blinkRemaining = 0.12
+            blinkCountdown = rng.double(in: 2.4...5.6)
+        }
+        blinkRemaining = max(0, blinkRemaining - deltaTime)
+    }
+
+    private mutating func updateWalk(deltaTime: Double) {
+        guard let target = targetX else { return }
+        let delta = target - x
+        if abs(delta) <= 1.5 {
+            x = target
+            targetX = nil
+            mood = happyRemaining > 0 ? .happy : .idle
+            return
+        }
+
+        facing = delta > 0 ? 1 : -1
+        mood = .walking
+        let step = min(abs(delta), speed * deltaTime)
+        x += (delta > 0 ? step : -step)
+        walkPhase = (walkPhase + step / 14).truncatingRemainder(dividingBy: 1)
+    }
+
+    private mutating func updateMood(deltaTime: Double, isNight: Bool) {
+        if happyRemaining > 0 {
+            happyRemaining -= deltaTime
+            if happyRemaining <= 0 {
+                mood = .idle
+                wanderCountdown = rng.double(in: 2...5)
+            }
+            return
+        }
+
+        if mood == .sleeping {
+            return
+        }
+
+        let sitAfter = isNight ? 8.0 : 22.0
+        let sleepAfter = isNight ? 35.0 : 80.0
+
+        if targetX == nil {
+            if sinceInteraction >= sleepAfter {
+                enterSleep()
+                return
+            }
+            if sinceInteraction >= sitAfter, mood == .idle {
+                mood = .sitting
+            }
+        }
+
+        if mood == .idle, targetX == nil {
+            wanderCountdown -= deltaTime
+            if wanderCountdown <= 0 {
+                let distance = rng.double(in: 40...160)
+                let direction = rng.unitDouble() < 0.5 ? -1.0 : 1.0
+                startWalk(to: x + distance * direction, speed: rng.double(in: 20...30))
+                wanderCountdown = rng.double(in: 4...9)
+            }
+        }
+    }
+
+    private mutating func updateParticles(deltaTime: Double) {
+        guard !particles.isEmpty else { return }
+        for index in particles.indices {
+            particles[index].advance(by: deltaTime)
+        }
+        particles.removeAll { !$0.isAlive }
+    }
+
+    private mutating func updateSleepParticles(deltaTime: Double) {
+        guard mood == .sleeping else {
+            zzzCountdown = 0
+            return
+        }
+        zzzCountdown -= deltaTime
+        if zzzCountdown <= 0 {
+            zzzCountdown = rng.double(in: 1.8...3.0)
+            append(
+                Particle(
+                    kind: .zzz,
+                    x: x + 9,
+                    y: 11,
+                    velocityX: 3.5,
+                    velocityY: -3,
+                    lifetime: 2.4,
+                    phase: rng.double(in: 0...6.283)
+                )
+            )
+        }
+    }
+
+    // MARK: - Interaction
+
+    /// The user stroked the cat. Cooldown keeps a drag from becoming a
+    /// firehose of hearts while still letting repeated strokes count.
+    public mutating func pet(toward touchX: Double) {
+        wake()
+        sinceInteraction = 0
+        facing = touchX >= x ? 1 : -1
+        mood = .happy
+        happyRemaining = 1.2
+
+        guard petCooldown <= 0 else { return }
+        petCooldown = 0.24
+        happiness = min(1, happiness + 0.04)
+        totalPets += 1
+        spawnHearts(count: 2)
+    }
+
+    /// The user tapped the meadow: trot over at a relaxed pace.
+    public mutating func walk(to destination: Double) {
+        wake()
+        sinceInteraction = 0
+        startWalk(to: destination, speed: 46)
+    }
+
+    /// The user is dragging a finger: chase it quickly but stop short so the
+    /// cat does not hide under the fingertip.
+    public mutating func follow(toward position: Double) {
+        wake()
+        sinceInteraction = 0
+        let destination = clampX(position)
+        if abs(destination - x) < 8 {
+            targetX = nil
+            if mood == .walking {
+                mood = .idle
+            }
+            return
+        }
+        targetX = destination
+        facing = destination >= x ? 1 : -1
+        speed = 140
+        mood = .walking
+    }
+
+    /// Called when the user returns after a long absence.
+    public mutating func greet() {
+        happiness = min(1, happiness + 0.05)
+        spawnHearts(count: 3)
+    }
+
+    // MARK: - Internals
+
+    private mutating func enterSleep() {
+        targetX = nil
+        mood = .sleeping
+        zzzCountdown = 0.5
+        walkPhase = 0
+    }
+
+    private mutating func wake() {
+        guard mood == .sleeping else { return }
+        mood = .idle
+        zzzCountdown = 0
+        wanderCountdown = rng.double(in: 2...5)
+    }
+
+    private mutating func startWalk(to destination: Double, speed: Double) {
+        let clamped = clampX(destination)
+        guard abs(clamped - x) > 2 else {
+            targetX = nil
+            mood = .idle
+            return
+        }
+        targetX = clamped
+        self.speed = speed
+        facing = clamped >= x ? 1 : -1
+        mood = .walking
+    }
+
+    private mutating func spawnHearts(count: Int) {
+        for _ in 0..<count {
+            append(
+                Particle(
+                    kind: .heart,
+                    x: x + rng.double(in: -10...10),
+                    y: 10 + rng.double(in: 0...4),
+                    velocityX: rng.double(in: -2...2),
+                    velocityY: rng.double(in: -10...(-6)),
+                    lifetime: 1.5,
+                    phase: rng.double(in: 0...6.283)
+                )
+            )
+        }
+    }
+
+    private mutating func append(_ particle: Particle) {
+        particles.append(particle)
+        if particles.count > Self.maximumParticles {
+            particles.removeFirst(particles.count - Self.maximumParticles)
+        }
+    }
+
+    private func clampX(_ value: Double) -> Double {
+        min(max(value, Self.leftMargin), Self.rightEdge(for: width))
+    }
+
+    private static func rightEdge(for width: Double) -> Double {
+        max(leftMargin + 1, width - rightReserve)
+    }
+}

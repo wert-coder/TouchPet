@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M1 complete · **Version:** 0.1.0
+**Status:** M2 complete · **Version:** 0.1.0
 
 ---
 
@@ -152,9 +152,9 @@ pixel-crisp at 2× device scale.
 
 ### M2 — Behaviour
 
-- [ ] `PetBrain` state machine: wander, chase, pet, sit, sleep, greet
-- [ ] Hearts and Zzz particles with lifetimes
-- [ ] Deterministic RNG; all behaviour unit-tested
+- [x] `PetBrain` state machine: wander, chase, pet, sit, sleep, greet
+- [x] Hearts and Zzz particles with lifetimes
+- [x] Deterministic RNG; all behaviour unit-tested
 
 **Done when:** `swift test` covers every transition and stays green.
 
