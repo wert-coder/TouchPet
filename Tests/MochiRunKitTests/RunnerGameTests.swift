@@ -70,7 +70,7 @@ struct RunnerGameTests {
 
         advance(&tap, seconds: 0.35)
         advance(&held, seconds: 0.35)
-        #expect(held.player.y > tap.player.y + 3)
+        #expect(held.player.y > tap.player.y + 1)
     }
 
     @Test("a full jump stays inside the 30 px bar")
@@ -134,7 +134,7 @@ struct RunnerGameTests {
         var game = RunnerGame(width: 620, seed: 6)
         game.start()
         game.pressJump()
-        advance(&game, seconds: 0.09)
+        advance(&game, seconds: 0.18)
         game.placeObstacle(.rock, screenOffset: 6)
         advance(&game, seconds: 0.4)
         #expect(game.phase == .running)
@@ -146,10 +146,27 @@ struct RunnerGameTests {
         var game = RunnerGame(width: 620, seed: 6)
         game.start()
         game.pressJump()
-        game.placeObstacle(.rock, screenOffset: 40)
+        game.placeObstacle(.rock, screenOffset: 36)
         advance(&game, seconds: 0.5)
         #expect(game.phase == .running)
         #expect(game.nearMisses == 0)
+    }
+
+    @Test("a tapped jump clears the tallest ground hazard")
+    func tappedJumpClearsTallestHazard() {
+        var game = RunnerGame(width: 620, seed: 6)
+        game.start()
+        game.pressJump()
+        game.releaseJump()
+        let groundHazards = RunnerObstacleKind.allCases.filter { !$0.isAerial }
+        #expect(
+            groundHazards.allSatisfy {
+                $0.size.height <= RunnerObstacleKind.thorn.size.height
+            }
+        )
+        game.placeObstacle(.thorn, screenOffset: 28)
+        advance(&game, seconds: 0.6)
+        #expect(game.phase == .running)
     }
 
     @Test("hitting a rock ends the run")
@@ -321,7 +338,7 @@ struct RunnerGameTests {
     func obstacleGeometry() {
         #expect(RunnerObstacleKind.branch.topRow == RunnerTuning.branchTop)
         #expect(RunnerObstacleKind.branch.topRow + RunnerObstacleKind.branch.size.height > 17)
-        #expect(RunnerObstacleKind.rock.topRow == RunnerTuning.groundY - 4)
+        #expect(RunnerObstacleKind.rock.topRow == RunnerTuning.groundY - 7)
     }
 }
 

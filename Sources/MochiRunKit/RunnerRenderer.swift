@@ -466,20 +466,36 @@ public enum RunnerRenderer {
         dim: Double,
         palette: Palette
     ) {
+        let edge = RGB.lerp(ink, palette.skyTop, dim * 0.2)
         let dark = RGB.lerp(rockDark, palette.skyTop, dim)
         let body = RGB.lerp(rock, palette.skyTop, dim)
         let light = RGB.lerp(rockLight, palette.skyHorizon, dim * 0.5)
         let moss = RGB.lerp(thornLight, palette.skyTop, dim * 0.6)
-        // A low, flat boulder with one chipped corner. It is a little wider
-        // than the hitbox so a near miss reads as a near miss.
-        canvas.fill(PixelRect(x: x + 1, y: 20, width: 4, height: 1), color: dark)
-        canvas.fill(PixelRect(x: x, y: 21, width: 6, height: 3), color: body)
-        canvas.fill(PixelRect(x: x, y: 24, width: 6, height: 1), color: dark)
-        canvas.setPixel(x + 1, 21, color: light)
-        canvas.setPixel(x + 2, 21, color: light)
-        canvas.setPixel(x + 3, 22, color: dark)
-        canvas.setPixel(x + 1, 23, color: RGB.lerp(body, dark, 0.35))
-        canvas.setPixel(x + 5, 23, color: moss)
+
+        // A broad boulder with a chipped shoulder. The dark outline keeps it
+        // readable against the grass; the hitbox is one row shorter.
+        canvas.fill(PixelRect(x: x + 2, y: 17, width: 6, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 18, width: 9, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x, y: 19, width: 11, height: 2), color: edge)
+        canvas.fill(PixelRect(x: x - 1, y: 21, width: 12, height: 4), color: edge)
+
+        canvas.fill(PixelRect(x: x + 2, y: 18, width: 7, height: 1), color: body)
+        canvas.fill(PixelRect(x: x + 1, y: 19, width: 9, height: 2), color: body)
+        canvas.fill(PixelRect(x: x, y: 21, width: 10, height: 3), color: body)
+        canvas.fill(PixelRect(x: x, y: 24, width: 10, height: 1), color: dark)
+
+        canvas.fill(PixelRect(x: x + 3, y: 18, width: 4, height: 1), color: light)
+        canvas.fill(PixelRect(x: x + 2, y: 19, width: 2, height: 1), color: light)
+        canvas.setPixel(x + 8, 19, color: dark)
+        canvas.setPixel(x + 9, 20, color: dark)
+        canvas.setPixel(x + 9, 21, color: dark)
+        canvas.setPixel(x + 4, 21, color: dark)
+        canvas.setPixel(x + 4, 22, color: dark)
+        canvas.setPixel(x + 5, 23, color: dark)
+        canvas.setPixel(x + 1, 21, color: moss)
+        canvas.setPixel(x + 2, 20, color: moss)
+        canvas.setPixel(x + 3, 20, color: moss)
+        canvas.setPixel(x + 2, 23, color: RGB.lerp(body, dark, 0.35))
     }
 
     private static func drawStump(
@@ -488,29 +504,36 @@ public enum RunnerRenderer {
         dim: Double,
         palette: Palette
     ) {
+        let edge = RGB.lerp(ink, palette.skyTop, dim * 0.2)
         let dark = RGB.lerp(trunk, palette.skyTop, dim)
         let body = RGB.lerp(stump, palette.skyTop, dim)
         let light = RGB.lerp(stumpLight, palette.skyHorizon, dim * 0.4)
         let ring = RGB.lerp(cream, palette.skyHorizon, dim * 0.45)
 
-        canvas.fill(PixelRect(x: x, y: 19, width: 6, height: 6), color: body)
-        // A cut top and two growth rings sell "stump" instead of "crate".
-        canvas.fill(PixelRect(x: x, y: 19, width: 6, height: 1), color: light)
-        canvas.setPixel(x + 2, 19, color: ring)
-        canvas.setPixel(x + 3, 19, color: ring)
-        canvas.setPixel(x + 2, 20, color: dark)
-        canvas.setPixel(x + 3, 20, color: RGB.lerp(body, dark, 0.5))
-        // Bark edges and a couple of knots.
-        canvas.fill(PixelRect(x: x, y: 20, width: 1, height: 4), color: dark)
-        canvas.fill(PixelRect(x: x + 5, y: 20, width: 1, height: 4), color: dark)
-        canvas.setPixel(x + 2, 21, color: dark)
-        canvas.setPixel(x + 3, 22, color: dark)
-        canvas.setPixel(x + 1, 23, color: RGB.lerp(body, dark, 0.35))
-        // Root flares.
+        // A tall cut stump. The outline and pale cut surface separate it from
+        // the grass even at 1x.
+        canvas.fill(PixelRect(x: x + 1, y: 16, width: 8, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x, y: 17, width: 10, height: 7), color: edge)
+        canvas.fill(PixelRect(x: x - 1, y: 24, width: 12, height: 1), color: edge)
+
+        canvas.fill(PixelRect(x: x + 2, y: 16, width: 6, height: 1), color: light)
+        canvas.fill(PixelRect(x: x + 1, y: 17, width: 8, height: 1), color: light)
+        canvas.fill(PixelRect(x: x + 1, y: 18, width: 8, height: 6), color: body)
+        canvas.fill(PixelRect(x: x, y: 24, width: 10, height: 1), color: body)
+
+        canvas.setPixel(x + 3, 17, color: ring)
+        canvas.setPixel(x + 4, 17, color: ring)
+        canvas.setPixel(x + 3, 18, color: dark)
+        canvas.setPixel(x + 4, 18, color: RGB.lerp(body, dark, 0.5))
+        canvas.fill(PixelRect(x: x, y: 18, width: 1, height: 6), color: dark)
+        canvas.fill(PixelRect(x: x + 9, y: 18, width: 1, height: 6), color: dark)
+        canvas.setPixel(x + 3, 20, color: dark)
+        canvas.setPixel(x + 5, 21, color: dark)
+        canvas.setPixel(x + 6, 22, color: dark)
+        canvas.setPixel(x + 2, 23, color: RGB.lerp(body, dark, 0.35))
         canvas.setPixel(x - 1, 24, color: body)
-        canvas.setPixel(x + 6, 24, color: body)
-        canvas.setPixel(x + 1, 24, color: light)
-        canvas.setPixel(x + 4, 24, color: RGB.lerp(body, dark, 0.4))
+        canvas.setPixel(x + 10, 24, color: body)
+        canvas.setPixel(x + 2, 24, color: light)
     }
 
     private static func drawThorn(
@@ -519,28 +542,44 @@ public enum RunnerRenderer {
         dim: Double,
         palette: Palette
     ) {
+        let edge = RGB.lerp(ink, palette.skyTop, dim * 0.15)
         let dark = RGB.lerp(thorn, palette.skyTop, dim)
         let body = RGB.lerp(thornLight, palette.skyTop, dim)
-        // A dense bramble: three upright canes, side shoots, and a dark base.
-        canvas.fill(PixelRect(x: x + 1, y: 19, width: 1, height: 6), color: dark)
-        canvas.fill(PixelRect(x: x + 3, y: 18, width: 1, height: 7), color: dark)
-        canvas.fill(PixelRect(x: x + 5, y: 19, width: 1, height: 6), color: dark)
-        canvas.fill(PixelRect(x: x, y: 21, width: 1, height: 3), color: dark)
-        canvas.fill(PixelRect(x: x + 6, y: 20, width: 1, height: 4), color: dark)
-        canvas.fill(PixelRect(x: x, y: 23, width: 7, height: 1), color: dark)
+        let tip = RGB.lerp(cream, palette.skyHorizon, dim * 0.4)
 
-        canvas.fill(PixelRect(x: x, y: 21, width: 3, height: 1), color: body)
-        canvas.fill(PixelRect(x: x + 2, y: 22, width: 3, height: 1), color: body)
-        canvas.fill(PixelRect(x: x + 4, y: 20, width: 3, height: 1), color: body)
-        canvas.setPixel(x + 1, 20, color: body)
-        canvas.setPixel(x + 5, 22, color: body)
-        canvas.setPixel(x + 3, 18, color: body)
+        // A dense bramble mass rather than three thin canes. The dark outline
+        // and pale thorns are what make it visible at actual size.
+        canvas.fill(PixelRect(x: x + 4, y: 16, width: 3, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 2, y: 17, width: 7, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 18, width: 9, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x - 1, y: 19, width: 12, height: 3), color: edge)
+        canvas.fill(PixelRect(x: x, y: 22, width: 10, height: 2), color: edge)
+        canvas.fill(PixelRect(x: x - 1, y: 24, width: 12, height: 1), color: edge)
 
-        // Pale tips and two berries keep it from reading as a flat green box.
-        canvas.setPixel(x, 20, color: RGB.lerp(cream, palette.skyHorizon, dim * 0.4))
-        canvas.setPixel(x + 6, 19, color: RGB.lerp(cream, palette.skyHorizon, dim * 0.4))
-        canvas.setPixel(x + 2, 18, color: berry)
+        canvas.fill(PixelRect(x: x + 3, y: 17, width: 5, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 2, y: 18, width: 7, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x, y: 19, width: 10, height: 2), color: dark)
+        canvas.fill(PixelRect(x: x + 1, y: 21, width: 9, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 1, y: 22, width: 8, height: 2), color: dark)
+
+        // Upright canes and side shoots catch the light.
+        canvas.fill(PixelRect(x: x + 3, y: 18, width: 1, height: 4), color: body)
+        canvas.fill(PixelRect(x: x + 6, y: 17, width: 1, height: 5), color: body)
+        canvas.fill(PixelRect(x: x + 8, y: 19, width: 1, height: 4), color: body)
+        canvas.fill(PixelRect(x: x + 1, y: 20, width: 3, height: 1), color: body)
+        canvas.fill(PixelRect(x: x + 5, y: 20, width: 4, height: 1), color: body)
+        canvas.fill(PixelRect(x: x + 2, y: 23, width: 6, height: 1), color: body)
+
+        // Pale thorn tips and berries break up the green mass.
+        canvas.setPixel(x + 4, 16, color: tip)
+        canvas.setPixel(x + 1, 18, color: tip)
+        canvas.setPixel(x + 9, 18, color: tip)
+        canvas.setPixel(x - 1, 20, color: tip)
+        canvas.setPixel(x + 10, 21, color: tip)
+        canvas.setPixel(x + 2, 21, color: tip)
+        canvas.setPixel(x + 7, 19, color: berry)
         canvas.setPixel(x + 4, 21, color: berry)
+        canvas.setPixel(x + 8, 23, color: berry)
     }
 
     private static func drawBranch(
@@ -549,6 +588,7 @@ public enum RunnerRenderer {
         dim: Double,
         palette: Palette
     ) {
+        let edge = RGB.lerp(ink, palette.skyTop, dim * 0.2)
         let dark = RGB.lerp(trunk, palette.skyTop, dim)
         let body = RGB.lerp(trunkLight, palette.skyTop, dim)
         let leaf = RGB.lerp(thornLight, palette.skyTop, dim * 0.4)
@@ -557,30 +597,43 @@ public enum RunnerRenderer {
 
         // The trunk continues off the top of the bar, so the low limb reads as
         // part of a real tree instead of a floating limbo stick.
-        let trunkX = x + 9
-        canvas.fill(PixelRect(x: trunkX, y: 0, width: 2, height: 15), color: dark)
+        let trunkX = x + 12
+        canvas.fill(PixelRect(x: trunkX, y: 0, width: 4, height: 15), color: edge)
+        canvas.fill(PixelRect(x: trunkX + 1, y: 0, width: 2, height: 15), color: dark)
         canvas.fill(PixelRect(x: trunkX + 2, y: 0, width: 1, height: 15), color: body)
 
         // A short upper twig hints at the canopy above the bar.
-        canvas.fill(PixelRect(x: x + 6, y: 3, width: 4, height: 1), color: dark)
-        canvas.setPixel(x + 5, 2, color: leaf)
-        canvas.setPixel(x + 6, 2, color: leafDark)
-        canvas.setPixel(x + 8, 2, color: leaf)
-        canvas.setPixel(x + 9, 1, color: leaf)
+        canvas.fill(PixelRect(x: x + 8, y: 3, width: 6, height: 1), color: dark)
+        canvas.setPixel(x + 7, 2, color: leaf)
+        canvas.setPixel(x + 8, 2, color: leafDark)
+        canvas.setPixel(x + 10, 2, color: leaf)
+        canvas.setPixel(x + 12, 1, color: leaf)
 
-        canvas.fill(PixelRect(x: x, y: 14, width: 13, height: 2), color: dark)
-        canvas.fill(PixelRect(x: x, y: 15, width: 13, height: 1), color: body)
-        canvas.setPixel(x + 1, 13, color: dark)
-        canvas.setPixel(x + 3, 13, color: dark)
-        canvas.setPixel(x + 7, 13, color: dark)
+        // A thick, low limb: the mass is the warning that this one must be
+        // slid under, not jumped.
+        canvas.fill(PixelRect(x: x + 4, y: 13, width: 12, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 14, width: 15, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x, y: 15, width: 17, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 16, width: 15, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 2, y: 17, width: 13, height: 1), color: leafDark)
+
+        canvas.fill(PixelRect(x: x + 4, y: 14, width: 12, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 1, y: 15, width: 16, height: 1), color: body)
+        canvas.fill(PixelRect(x: x + 2, y: 16, width: 12, height: 1), color: dark)
+
+        canvas.setPixel(x + 3, 14, color: body)
+        canvas.setPixel(x + 6, 13, color: leaf)
+        canvas.setPixel(x + 9, 14, color: leaf)
+        canvas.setPixel(x + 13, 14, color: leaf)
         canvas.setPixel(x + 4, 16, color: leaf)
-        canvas.setPixel(x + 6, 17, color: leafDark)
-        canvas.setPixel(x + 8, 13, color: leaf)
-        canvas.setPixel(x + 11, 16, color: leaf)
-        canvas.setPixel(x + 2, 14, color: flower)
-        canvas.setPixel(x + 5, 14, color: flower)
-        canvas.setPixel(x + 7, 16, color: flower)
-        canvas.setPixel(x + 10, 14, color: flower)
+        canvas.setPixel(x + 7, 17, color: leafDark)
+        canvas.setPixel(x + 10, 16, color: leaf)
+        canvas.setPixel(x + 14, 17, color: leaf)
+        canvas.setPixel(x + 2, 15, color: flower)
+        canvas.setPixel(x + 6, 15, color: flower)
+        canvas.setPixel(x + 9, 16, color: flower)
+        canvas.setPixel(x + 13, 15, color: flower)
+        canvas.setPixel(x + 5, 17, color: flower)
     }
 
     // MARK: - Fish

@@ -180,8 +180,8 @@ tail, and leg length. The
 ![MochiRun](docs/media/mochirun/02-running.png)
 
 MochiRun is the other app in the repository: an endless runner for the same
-620 × 30 strip. Tap to jump, hold for a higher arc, and swipe down to slide
-under branches. Fish trails feed the score, a golden fish grants a short
+620 × 30 strip. Tap to jump, hold for a little extra height, and swipe down
+to slide under branches. Fish trails feed the score, a golden fish grants a short
 shield, and tight jumps pay near-miss bonuses. The meadow follows the clock,
 the course ramps from 110 to 220 px/s, and the best score is saved locally.
 
@@ -272,7 +272,7 @@ no retained per-frame buffers and no scene image assets.
 ## Development
 
 ```sh
-make test              # 116 tests in 14 suites
+make test              # 117 tests in 14 suites
 make snapshots         # regenerate docs/media/ (1×/2× review images)
 make icon              # regenerate Resources/AppIcon.icns
 make app               # release bundle at build/TouchPet.app
@@ -343,7 +343,7 @@ persistence, tree shake, tests, and documentation are complete. Cherry Meadow
 and Autumn Hollow have shakeable canopies; Snowfall Pines and Seaside Dusk
 keep their hero props non-interactive for now.
 
-MochiRun 0.1.0 ships from the same repository as a separate game app. It does
+MochiRun 0.1.1 ships from the same repository as a separate game app. It does
 not replace or alter TouchPet's calm default state; see
 [docs/MOCHIRUN.md](docs/MOCHIRUN.md).
 

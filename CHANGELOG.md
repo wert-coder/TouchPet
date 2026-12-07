@@ -27,6 +27,30 @@ version lines and release tags.
   TouchPet's public behaviour is unchanged; its tests still pass against the
   new module boundary.
 
+## [MochiRun 0.1.1] — 2026-12-07
+
+*Bigger hazards, stronger jumps.*
+
+### Changed
+
+- **Ground hazards are three times easier to read.** Rocks, stumps, and thorns
+  are wider, taller, and outlined in near-black against the meadow. The rock
+  is 10 × 7, the stump 9 × 8, and the thorn 10 × 8, with the drawn silhouette
+  one row larger still. Low branches are 16 px wide.
+- **A tap is now a real jump.** Tap height rises from about 6 px to about
+  10 px, and a held jump still peaks near 11 px without clipping the cat's ears
+  on the top edge. Descent is quicker, so the arc does not float.
+- **Near misses require a tighter squeeze.** The bonus now needs a 2 px
+  clearance instead of 3, because the larger hazard silhouettes made almost
+  every ordinary jump count as a near miss.
+- The jump-buffer and slide timings are unchanged. Runs remain deterministic
+  for the same seed and inputs.
+
+### Added
+
+- A behavioural test that a tapped jump clears the tallest ground hazard;
+  MochiRun now contributes 29 tests.
+
 ## [MochiRun 0.1.0] — 2026-12-07
 
 *Mochi's first run.*

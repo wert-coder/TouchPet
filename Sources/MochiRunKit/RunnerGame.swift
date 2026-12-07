@@ -14,10 +14,15 @@ public enum RunnerTuning {
     public static let maxSpeed: Double = 220
     public static let acceleration: Double = 1.3
 
-    /// The full hold jump peaks at about 11 px. The cat is 13 px tall and the
-    /// bar is 30, so a higher arc would clip its ears off the top edge.
-    public static let jumpSpeed: Double = 62
-    public static let holdGravity: Double = 172
+    /// A held jump peaks at about 11 px. The cat is 13 px tall and the bar is
+    /// 30, so a higher arc would clip its ears off the top edge. A quick tap
+    /// still peaks near 10 px: the strip is too short for a dino-style short
+    /// hop to read, and a tap must clear the tallest ground hazard.
+    public static let jumpSpeed: Double = 64
+    public static let holdGravity: Double = 181
+    /// Gravity while the jump is rising but the finger has lifted. Keeping
+    /// this close to `holdGravity` makes a tap a real jump, not a stub.
+    public static let releaseGravity: Double = 205
     public static let fallGravity: Double = 300
     public static let jumpBufferSeconds: Double = 0.13
 
@@ -46,10 +51,10 @@ public enum RunnerObstacleKind: String, CaseIterable, Sendable, Equatable {
 
     public var size: RunnerSize {
         switch self {
-        case .rock: RunnerSize(width: 5, height: 4)
-        case .stump: RunnerSize(width: 6, height: 6)
-        case .thorn: RunnerSize(width: 7, height: 7)
-        case .branch: RunnerSize(width: 12, height: 5)
+        case .rock: RunnerSize(width: 10, height: 7)
+        case .stump: RunnerSize(width: 9, height: 8)
+        case .thorn: RunnerSize(width: 10, height: 8)
+        case .branch: RunnerSize(width: 16, height: 5)
         }
     }
 
@@ -391,9 +396,12 @@ public struct RunnerGame: Sendable {
         }
 
         player.sliding = false
-        let gravity = (player.velocity > 0 && jumpHeld)
-            ? RunnerTuning.holdGravity
-            : RunnerTuning.fallGravity
+        let gravity: Double
+        if player.velocity > 0 {
+            gravity = jumpHeld ? RunnerTuning.holdGravity : RunnerTuning.releaseGravity
+        } else {
+            gravity = RunnerTuning.fallGravity
+        }
         player.velocity -= gravity * delta
         player.y += player.velocity * delta
 
@@ -659,7 +667,7 @@ public struct RunnerGame: Sendable {
             if obstacleRect.maxX < cat.x {
                 if !obstacles[index].passed {
                     obstacles[index].passed = true
-                    if obstacles[index].closestGap <= 3 {
+                    if obstacles[index].closestGap <= 2 {
                         awardNearMiss()
                     }
                 }

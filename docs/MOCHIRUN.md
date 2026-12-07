@@ -7,17 +7,17 @@ no Dock icon, no window, no audio, and no network.
 
 ![Running through the meadow](media/mochirun/02-running.png)
 
-Mochi runs on his own. You tap to jump, hold for a higher arc, and swipe down
-to slide under a low branch. Fish trails pull him through the air; a golden
-fish grants a shield. The course speeds up, and the only thing carried between
-launches is a local best score.
+Mochi runs on his own. You tap to jump, hold for a little extra height, and
+swipe down to slide under a low branch. Fish trails pull him through the air; a
+golden fish grants a shield. The course speeds up, and the only thing carried
+between launches is a local best score.
 
 ---
 
 ## Install
 
-Grab [MochiRun 0.1.0 — Mochi's First Run](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.0),
-download `MochiRun-0.1.0-arm64.zip`, unzip it, and open `MochiRun.app`.
+Grab [MochiRun 0.1.1 — Bigger Hazards, Stronger Jumps](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.1),
+download `MochiRun-0.1.1-arm64.zip`, unzip it, and open `MochiRun.app`.
 
 To build from source instead:
 
@@ -34,7 +34,7 @@ Or build and launch in one step:
 make mochirun-run
 ```
 
-MochiRun 0.1.0 is Apple silicon only, ad-hoc signed, and not notarized. It
+MochiRun 0.1.1 is Apple silicon only, ad-hoc signed, and not notarized. It
 uses private Touch Bar APIs, so it needs a MacBook Pro with a Touch Bar
 (2016–2022) and macOS 13 or later. There is nothing to render on other Macs.
 Quit from the cat menu in the menu bar; there is no Dock icon to click.
@@ -52,7 +52,7 @@ from the same pixel-art code as the game.
 | --- | --- |
 | Tap while ready | Start a run |
 | Tap while running | Jump |
-| Hold after a tap | Higher jump; let go early for a short hop |
+| Hold after a tap | A little extra height; let go early for a shorter hop |
 | Swipe down | Slide under a branch |
 | Tap after a crash | Retry once the retry prompt appears |
 | Cat in the Control Strip | Show the game, or start a new run |
@@ -76,17 +76,18 @@ The ground scrolls left at 110 px/s and ramps to 220 px/s over about 85
 seconds. Obstacles arrive in fair groups with roughly a second of reaction
 space between them, thinning to that floor as speed rises.
 
-| Hazard | Height | Answer |
+| Hazard | Size | Answer |
 | --- | --- | --- |
-| Rock | 4 px | Jump |
-| Stump | 6 px | Jump |
-| Thorn | 7 px | Jump |
-| Branch | 12 px wide, hangs at rows 13–17 | Slide |
+| Rock | 10 × 7 px | Jump |
+| Stump | 9 × 8 px | Jump |
+| Thorn | 10 × 8 px | Jump |
+| Branch | 16 px wide, hangs at rows 13–17 | Slide |
 
 Ground hazards appear alone, in pairs, and in tight triple-rock clusters. The
 branch always hangs low enough that jumping into it is a crash; it must be
 slid under. A 0.13 s jump buffer makes a tap just before touchdown still
-count.
+count. A tapped jump peaks at about 10 px, and holding adds only a little
+more, so even a quick tap clears the tallest ground hazard.
 
 ### Fish and shields
 
@@ -99,7 +100,7 @@ of invulnerability. The ring dims and pulses during its last second.
 
 ### Near misses
 
-A ground hazard cleared by 3 px or less awards a near miss: 25 points and a
+A ground hazard cleared by 2 px or less awards a near miss: 25 points and a
 small sparkle burst. Sliding under a branch is required, not a flourish, so
 branches never pay the bonus.
 
@@ -221,13 +222,13 @@ Review at 1× first. If a pose or hazard does not read at 1×, it is not done.
 
 ### Tests
 
-MochiRun contributes 28 Swift Testing cases in 3 suites:
+MochiRun contributes 29 Swift Testing cases in 3 suites:
 
 - **Runner game** — ready/running/dead, start clearance, jump arc and ceiling,
-  variable jump height, slide hitbox, branch collision, near misses, rock
-  collision, shield absorption and expiry, fish collection and trails, spawn
-  fairness, distance score, speed ramp, deterministic replay, restart, and
-  obstacle geometry.
+  variable jump height, tapping over the tallest hazard, slide hitbox, branch
+  collision, near misses, rock collision, shield absorption and expiry, fish
+  collection and trails, spawn fairness, distance score, speed ramp,
+  deterministic replay, restart, and obstacle geometry.
 - **Runner renderer** — canvas dimensions, day/night, content, the game-over
   panel, and the new-best treatment.
 - **Runner art** — pose bounds, run animation and slide silhouette, and the

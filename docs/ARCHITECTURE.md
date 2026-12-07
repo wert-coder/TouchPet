@@ -330,8 +330,8 @@ brain.
 
 ## 9. Testing and snapshots
 
-`make test` runs 116 Swift Testing cases in 14 suites: 88 TouchPet cases in
-11 suites and 28 MochiRun cases in 3 suites. The TouchPet suites cover:
+`make test` runs 117 Swift Testing cases in 14 suites: 88 TouchPet cases in
+11 suites and 29 MochiRun cases in 3 suites. The TouchPet suites cover:
 
 - `RGB`, `Canvas`, `Palette`, and pixel-font primitives.
 - `CatSprite` poses, silhouette, and companion differentiation.
@@ -406,9 +406,10 @@ advances it with `update(deltaTime:)`; inputs are `pressJump`, `releaseJump`,
 `pressSlide`, and `releaseSlide`. That is what lets a unit test replay a run
 exactly and lets the snapshot tool compose a frame without an autopilot.
 `RunnerTuning` collects every feel constant: ground row 25, cat X 86, speed
-110–220, acceleration 1.3, jump speed 62, hold gravity 172, fall gravity 300,
-slide 0.55 s, shield 7 s, and a 0.13 s jump buffer. The full hold jump peaks
-at about 11 px, so the 13 px sprite stays inside the 30 px bar.
+110–220, acceleration 1.3, jump speed 64, hold gravity 181, release gravity
+205, fall gravity 300, slide 0.55 s, shield 7 s, and a 0.13 s jump buffer. A
+held jump peaks at about 11 px, so the 13 px sprite stays inside the 30 px
+bar; a tap still peaks near 10 px and clears the tallest ground hazard.
 
 The spawner fills a horizon ahead of the camera. Patterns are rocks, stumps,
 thorns, paired and triple rocks, branches, rock-then-branch, branch-with-fish,
