@@ -3,6 +3,8 @@
 TouchPet is a small, self-contained Swift project. Contributions are welcome
 if they keep the app calm, local, and cheap to run.
 
+By participating, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before you start
 
 You need:
