@@ -16,6 +16,11 @@ launches is a local best score.
 
 ## Install
 
+Grab [MochiRun 0.1.0 — Mochi's First Run](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.0),
+download `MochiRun-0.1.0-arm64.zip`, unzip it, and open `MochiRun.app`.
+
+To build from source instead:
+
 ```sh
 git clone https://github.com/wert-coder/TouchPet.git
 cd TouchPet

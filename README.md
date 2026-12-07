@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/wert-coder/TouchPet/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wert-coder/TouchPet/ci.yml?branch=main&style=flat-square" alt="CI"></a>
-  <a href="https://github.com/wert-coder/TouchPet/releases/latest"><img src="https://img.shields.io/github/v/release/wert-coder/TouchPet?display_name=tag&style=flat-square" alt="Latest release"></a>
+  <a href="https://github.com/wert-coder/TouchPet/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/TouchPet-v0.3.0-green?style=flat-square" alt="TouchPet 0.3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/wert-coder/TouchPet?style=flat-square" alt="License: MIT"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat-square" alt="macOS 13+"></a>
   <a href="Package.swift"><img src="https://img.shields.io/badge/Swift-6-orange?style=flat-square" alt="Swift 6"></a>
