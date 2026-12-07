@@ -25,7 +25,7 @@ enough quiet motion that the strip feels alive without asking for attention.
    rig, one palette system, and one render order. Style comes from shape,
    colour, props, and motion, not from a fork.
 6. **Same budget.** 30 fps, ≤ 5 % average CPU, ≤ 16 MB physical footprint,
-   no image assets, no network, no new permissions.
+   no scene image assets, no network, no new permissions.
 
 The deliberate counter-goal is **calm**. A Touch Bar is in peripheral vision
 all day. The scene may be busy, but it must not flash, bounce, or demand
@@ -325,15 +325,26 @@ tooltip, no HUD.
   the trunk, roots, and ground stay put so the world does not feel rubbery.
 - **No per-scene UI.** Scene and companion selection lives in the menu bar,
   not in the strip.
-- **No asset pipeline.** All art is code. This keeps the bundle under 1 MB
-  and every frame deterministic.
+- **No asset pipeline.** All art, including the app icon, is code. This keeps
+  the bundle under 1 MB and every frame deterministic.
 
 The Touch Bar mini-game remains parked, and Snowfall and Seaside have no
 shakeable hero yet; both are documented in [ROADMAP.md](ROADMAP.md).
 
 ---
 
-## 12. Review gates
+## 12. The mark
+
+The app icon is a 32 × 32 close crop of Mochi's sitting face on a two-tone
+meadow, drawn by `Logo` from the same rig and palette as the strip. `make
+icon` exports the ten `iconutil` slots and `Resources/AppIcon.icns`; the
+README wordmark is the same master at 5× beside the 3 × 5 font. The mark is
+the only art that leaves the 620 × 30 stage, so it follows one rule: if the
+face does not read at 32 px, the crop is wrong, not the detail.
+
+---
+
+## 13. Review gates
 
 A scene or pose ships only when:
 

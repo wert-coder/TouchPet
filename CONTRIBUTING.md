@@ -40,6 +40,7 @@ quit it from the paw menu.
 | `make run` | build and open the app |
 | `make test` | run the Swift Testing suite |
 | `make snapshots` | regenerate `docs/media/` |
+| `make icon` | regenerate `Resources/AppIcon.icns` |
 | `make install` | copy the bundle to `~/Applications` |
 | `make clean` | remove `.build/` and `build/` |
 
@@ -84,6 +85,7 @@ Sources/TouchPet/             AppKit shell
   PrivateTouchBar             the only private-API surface
   StateStore                  JSON persistence
   SnapshotRenderer            documentation and QA images
+  IconWriter                  iconutil slot export
 Tests/TouchPetKitTests/       Swift Testing suites
 docs/                         plans, architecture, design, packs, media
 ```

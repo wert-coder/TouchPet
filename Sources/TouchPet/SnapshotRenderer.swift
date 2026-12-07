@@ -202,7 +202,8 @@ enum SnapshotRenderer {
                 seed: 0x5EED_0001
             ),
             named: "15-cherry-shake.png",
-            to: directory
+            to: directory,
+            scale: 3
         )
         try write(
             renderShakeSheet(
@@ -214,7 +215,8 @@ enum SnapshotRenderer {
                 seed: 0x5EED_0002
             ),
             named: "16-autumn-shake.png",
-            to: directory
+            to: directory,
+            scale: 3
         )
         try write(
             renderPoseSheet(),
@@ -222,6 +224,64 @@ enum SnapshotRenderer {
             to: directory,
             scale: 4
         )
+        try write(
+            renderCompanionLineup(),
+            named: "18-companions.png",
+            to: directory,
+            scale: 4
+        )
+
+        try write(Logo.icon(), named: "logo.png", to: directory, scale: 32)
+        try write(Logo.wordmark(), named: "logo-wordmark.png", to: directory, scale: 1)
+    }
+
+    /// One standing portrait per companion. The sitting sheet is cute but the
+    /// shared pose makes the cast look like recolours; standing shows the ears,
+    /// tail, body, and leg silhouettes side by side.
+    private static func renderCompanionLineup() -> Canvas {
+        let cellWidth = 40
+        let cellHeight = 30
+        let gutter = 8
+        var sheet = Canvas(
+            width: cellWidth * PetID.allCases.count + gutter * (PetID.allCases.count + 1),
+            height: cellHeight + gutter * 2,
+            color: RGB(hex: 0x0B1118)
+        )
+
+        var idle = CatPose()
+        idle.eyes = .open
+
+        for (column, character) in PetID.allCases.enumerated() {
+            let sprite = PetSprite.render(
+                idle,
+                character: PetCatalog.character(for: character)
+            )
+            let cellX = gutter + column * (cellWidth + gutter)
+            let spriteX = cellX + (cellWidth - CatSprite.width) / 2
+            let spriteY = gutter + 1
+            sheet.blit(sprite, x: spriteX, y: spriteY)
+            sheet.fill(
+                PixelRect(
+                    x: spriteX,
+                    y: spriteY + CatSprite.height,
+                    width: CatSprite.width,
+                    height: 1
+                ),
+                color: RGB(hex: 0x57833A)
+            )
+
+            let name = character.displayName
+            let labelWidth = PixelFont.width(of: name, scale: 1)
+            PixelFont.draw(
+                name,
+                into: &sheet,
+                x: cellX + (cellWidth - labelWidth) / 2,
+                y: gutter + 24,
+                scale: 1,
+                color: RGB(hex: 0xF5EEE4)
+            )
+        }
+        return sheet
     }
 
     /// Every companion across a walk cycle, plus sit, sleep, and happy. The
@@ -304,8 +364,9 @@ enum SnapshotRenderer {
         return sheet
     }
 
-    /// Four moments of one shake, stacked at the reference width. The same
-    /// animation time in every row keeps the only difference the impulse.
+    /// Four moments of one shake in a 2 × 2 grid. The crop keeps the cat and
+    /// the canopy large enough that the two-pixel sway is visible; the time
+    /// label makes it obvious the frames are a sequence, not duplicates.
     private static func renderShakeSheet(
         scene: SceneID,
         character: PetID,
@@ -314,32 +375,70 @@ enum SnapshotRenderer {
         catX: Double,
         seed: UInt64
     ) -> Canvas {
-        let phases: [Double] = [0, 0.18, 0.45, 1.1]
+        let phases: [(label: String, age: Double)] = [
+            ("0.00 s", 0),
+            ("0.18 s", 0.18),
+            ("0.45 s", 0.45),
+            ("1.10 s", 1.1),
+        ]
+        let cropX = 280
+        let cropWidth = 300
+        let header = 12
         let gutter = 6
         var pose = CatPose()
         pose.sitting = true
         let state = SceneState(catX: catX, catPose: pose)
         var sheet = Canvas(
-            width: width + gutter * 2,
-            height: (WorldRenderer.barHeight + gutter) * phases.count + gutter,
+            width: cropWidth * 2 + gutter * 3,
+            height: (WorldRenderer.barHeight + header) * 2 + gutter * 3,
             color: RGB(hex: 0x0B1118)
         )
 
-        for (row, age) in phases.enumerated() {
+        for (index, phase) in phases.enumerated() {
             let frame = WorldRenderer.render(
                 state: state,
                 options: SceneOptions(
                     width: width,
                     hour: hour,
                     time: time,
-                    canopyShake: CanopyShake(age: age, seed: seed)
+                    canopyShake: CanopyShake(age: phase.age, seed: seed)
                 ),
                 selection: WorldSelection(scene: scene, character: character)
             )
+
+            var cell = Canvas(
+                width: cropWidth,
+                height: WorldRenderer.barHeight + header
+            )
+            cell.fill(
+                PixelRect(x: 0, y: 0, width: cropWidth, height: header),
+                color: RGB(hex: 0x16202B)
+            )
+            cell.fill(
+                PixelRect(x: 0, y: header - 1, width: cropWidth, height: 1),
+                color: RGB(hex: 0x2A3A4A)
+            )
+            PixelFont.draw(
+                phase.label,
+                into: &cell,
+                x: 4,
+                y: 3,
+                scale: 2,
+                color: RGB(hex: 0xF5EEE4)
+            )
+            for y in 0..<WorldRenderer.barHeight {
+                for x in 0..<cropWidth {
+                    guard let color = frame.color(atX: cropX + x, y: y) else { continue }
+                    cell.setPixel(x, header + y, color: color)
+                }
+            }
+
+            let column = index % 2
+            let row = index / 2
             sheet.blit(
-                frame,
-                x: gutter,
-                y: gutter + row * (WorldRenderer.barHeight + gutter)
+                cell,
+                x: gutter + column * (cropWidth + gutter),
+                y: gutter + row * (cell.height + gutter)
             )
         }
         return sheet

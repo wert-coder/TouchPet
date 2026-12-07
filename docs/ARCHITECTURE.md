@@ -13,6 +13,7 @@ knows about windows, menus, timers, or private frameworks.
 │ EscapeKeySender     synthetic Escape + Accessibility permission        │
 │ StateStore          JSON state                                         │
 │ SnapshotRenderer    documentation and QA images                        │
+│ IconWriter          iconutil slot export                               │
 │ PrivateTouchBar     the only private-API surface                        │
 └───────────────────────────────┬────────────────────────────────────────┘
                                 │ imports
@@ -20,6 +21,7 @@ knows about windows, menus, timers, or private frameworks.
 │ TouchPetKit (library, no AppKit)                                       │
 │ RGB, Canvas, PixelFont, Randomness                                     │
 │ Palette, WorldRenderer, Scenes/                                        │
+│ Logo (app mark and wordmark)                                           │
 │ CatSprite, PetSprite, PetCatalog                                       │
 │ PetBrain, Particle                                                     │
 └────────────────────────────────────────────────────────────────────────┘
@@ -302,7 +304,7 @@ brain.
 
 ## 9. Testing and snapshots
 
-`make test` runs 85 Swift Testing cases in 10 suites. The suites cover:
+`make test` runs 88 Swift Testing cases in 11 suites. The suites cover:
 
 - `RGB`, `Canvas`, `Palette`, and pixel-font primitives.
 - `CatSprite` poses, silhouette, and companion differentiation.
@@ -324,7 +326,8 @@ brain.
 - four-phase shake sheets for Cherry Meadow and Autumn Hollow;
 - 4 × 4 day and night matrices;
 - the exact 140 × 30 menu previews for all 16 pairs;
-- sitting companion sprites at 3×.
+- sitting companion sprites at 3× and a standing companion lineup;
+- the app mark and README wordmark.
 
 Snapshots are the visual regression tool. The rule is review at 1× first; if
 a scene or pose does not read at 1×, it is not done.
@@ -348,8 +351,8 @@ Release build, 620 × 30, 600 frames per sample, reference Apple silicon Mac:
 
 The frame budget is 8 ms; the worst scene uses about 1.6 % of it. The
 crossfade is a 0.45 s burst and never runs concurrently with menu rendering.
-There are no image assets, no retained per-frame buffers, and no background
-work.
+There are no scene image assets, no retained per-frame buffers, and no
+background work.
 
 ---
 
@@ -372,6 +375,7 @@ work.
 | State schema and migration | `StateStore.swift`, `SceneCatalog.swift` |
 | Touch Bar private calls | `PrivateTouchBar.swift` |
 | Review images | `SnapshotRenderer.swift` |
+| App icon and wordmark | `Logo.swift`, `IconWriter.swift` |
 
 See [DESIGN.md](DESIGN.md) for the visual rules and [PACKS.md](PACKS.md) for
 the pack checklists.

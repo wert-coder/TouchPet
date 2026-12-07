@@ -1,12 +1,14 @@
-# TouchPet
+<p align="center">
+  <img src="docs/media/logo-wordmark.png" alt="TouchPet — a tiny pixel companion for the Touch Bar" width="700">
+</p>
 
-A tiny pixel companion who lives on the MacBook Pro Touch Bar.
-
-[![CI](https://img.shields.io/github/actions/workflow/status/wert-coder/TouchPet/ci.yml?branch=main&style=flat-square)](https://github.com/wert-coder/TouchPet/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/wert-coder/TouchPet?display_name=tag&style=flat-square)](https://github.com/wert-coder/TouchPet/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/wert-coder/TouchPet?style=flat-square)](LICENSE)
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat-square)](#requirements)
-[![Swift 6](https://img.shields.io/badge/Swift-6-orange?style=flat-square)](Package.swift)
+<p align="center">
+  <a href="https://github.com/wert-coder/TouchPet/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wert-coder/TouchPet/ci.yml?branch=main&style=flat-square" alt="CI"></a>
+  <a href="https://github.com/wert-coder/TouchPet/releases/latest"><img src="https://img.shields.io/github/v/release/wert-coder/TouchPet?display_name=tag&style=flat-square" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/wert-coder/TouchPet?style=flat-square" alt="License: MIT"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat-square" alt="macOS 13+"></a>
+  <a href="Package.swift"><img src="https://img.shields.io/badge/Swift-6-orange?style=flat-square" alt="Swift 6"></a>
+</p>
 
 TouchPet turns the Touch Bar's app region into a small living place. A cat
 wanders a meadow that follows the real clock, naps when you leave it alone,
@@ -45,7 +47,7 @@ Columns: Mochi, Pip, Miso, Biscuit.*
   Switches crossfade with a deliberate ordered dither; the cat keeps walking.
 - **It remembers.** Happiness, pet count, last seen, and the active
   scene/companion persist in a small JSON file.
-- **Tiny footprint.** Procedural pixel art, no image assets, roughly 3 % CPU
+- **Tiny footprint.** Procedural pixel art, no scene image assets, roughly 3 % CPU
   and 13–17 MB of physical memory on the reference machine.
 
 ---
@@ -145,17 +147,27 @@ walk phase, particles, and touch state throughout.
 
 | | | | |
 | --- | --- | --- | --- |
-| ![Cherry Meadow](docs/media/packs/cherryMeadow-mochi.png) | ![Autumn Hollow](docs/media/packs/autumnHollow-mochi.png) | ![Snowfall Pines](docs/media/packs/snowfallPines-mochi.png) | ![Seaside Dusk](docs/media/packs/seasideDusk-mochi.png) |
+| ![Cherry Meadow](docs/media/packs/cherryMeadow-mochi.png) | ![Autumn Hollow](docs/media/packs/autumnHollow-pip.png) | ![Snowfall Pines](docs/media/packs/snowfallPines-miso.png) | ![Seaside Dusk](docs/media/packs/seasideDusk-biscuit.png) |
 | **Cherry Meadow** | **Autumn Hollow** | **Snowfall Pines** | **Seaside Dusk** |
 | Blossom, koi pond, cottage | Maple gold, pumpkins, crow | Snow, pines, frozen pond, aurora | Waves, pier, lighthouse beam |
 
+*Each scene is shown with a different companion; the full 4 × 4 matrix is
+above.*
+
 ### Companions
 
-| | | | |
+![Mochi, Pip, Miso, and Biscuit standing](docs/media/18-companions.png)
+
+| Companion | Look | Accessory | Gait |
 | --- | --- | --- | --- |
-| ![Mochi](docs/media/characters/mochi.png) | ![Pip](docs/media/characters/pip.png) | ![Miso](docs/media/characters/miso.png) | ![Biscuit](docs/media/characters/biscuit.png) |
-| **Mochi** | **Pip** | **Miso** | **Biscuit** |
-| Ginger tabby, red collar | Tuxedo, teal collar | Calico, pink collar | Shiba Inu, bandana |
+| **Mochi** | Ginger tabby, round head | Red collar and gold bell | Light trot |
+| **Pip** | Tuxedo, sleek | Teal collar, gold eyes | Smooth trot |
+| **Miso** | Calico, fluffy | Pink collar, plume tail | Soft trot |
+| **Biscuit** | Shiba Inu, upright ears | Red bandana, curled tail | Bouncy trot |
+
+The cast shares one rig, but the standing silhouettes differ in ears, body,
+tail, and leg length. The
+[full pose sheet](docs/media/17-pet-poses.png) shows every walk phase.
 
 ---
 
@@ -171,6 +183,7 @@ TouchPetKit                         TouchPet (app)
   CanopyShake                         EscapeKeySender
   CatSprite, PetSprite, PetCatalog    StateStore
   PetBrain, Particle                  SnapshotRenderer
+  Logo (app mark and wordmark)        IconWriter
 ```
 
 `WorldRenderer.render` composes a frame from one shared pipeline: sky,
@@ -211,15 +224,16 @@ Apple silicon Mac:
 | Threads | 3–4 |
 
 The renderer uses 0.6 % of one core at 30 fps in the busiest scene. There are
-no retained per-frame buffers and no image assets.
+no retained per-frame buffers and no scene image assets.
 
 ---
 
 ## Development
 
 ```sh
-make test        # 85 tests in 10 suites
+make test        # 88 tests in 11 suites
 make snapshots   # regenerate docs/media/ (1×/2× review images)
+make icon        # regenerate Resources/AppIcon.icns
 make app         # release bundle at build/TouchPet.app
 make run         # build and open
 ```

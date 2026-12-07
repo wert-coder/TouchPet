@@ -115,7 +115,7 @@ renderer times only, not total app CPU.
 | Scene switch (two renders + dither) | 0.282 ms/frame |
 
 At 30 fps, the busiest scene spends about 0.6 % of one core in the renderer;
-the switch peak is under 1 %. There are no image assets and no per-frame
+the switch peak is under 1 %. There are no scene image assets and no per-frame
 buffers retained, so the pack catalogue does not change the footprint.
 
 The selection path never runs in the 30 fps loop except during the 0.45 s
@@ -181,7 +181,11 @@ AppKit code.
 | `media/15-cherry-shake.png` | Four phases of a Cherry Meadow shake |
 | `media/16-autumn-shake.png` | Four phases of an Autumn Hollow shake |
 | `media/17-pet-poses.png` | All four companions across idle, eight walk phases, sit, sleep, happy, and four run phases |
+| `media/18-companions.png` | Standing lineup for all four companions |
+| `media/logo.png` | 32 × 32 app mark at 32× |
+| `media/logo-wordmark.png` | README lockup |
 | `media/packs/` | The exact 140 × 30 menu previews |
 | `media/characters/` | Sitting companion sprites at 3× |
 
-`make snapshots` regenerates all of them into `docs/media/`.
+`make snapshots` regenerates all of them into `docs/media/`. `make icon`
+regenerates `Resources/AppIcon.icns` from the same `Logo` master.

@@ -4,6 +4,24 @@ All notable changes to TouchPet are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **An app icon and wordmark generated from the cat rig.** `Logo` renders a
+  32 × 32 close-up of Mochi on a meadow, plus a README lockup. `TouchPet
+  --icons DIR` writes the ten `iconutil` slots, and `make icon` produces
+  `Resources/AppIcon.icns`; the bundle now declares `CFBundleIconFile`.
+- **A standing companion lineup** (`docs/media/18-companions.png`) that shows
+  ear, body, tail, and leg silhouettes side by side.
+
+### Changed
+
+- The shake review sheets are now a labelled 2 × 2 crop at 3× so the four
+  phases read as a sequence instead of four near-identical full-width rows.
+- README scene previews each use a different companion, and the companion
+  section uses the standing lineup instead of four copies of the sitting pose.
+
 ## [0.3.0] — 2026-12-07
 
 *Shake the Tree.*

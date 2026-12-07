@@ -16,10 +16,24 @@ if arguments.contains("--help") {
         Usage:
           TouchPet                  Run the pet (menu bar app, no Dock icon).
           TouchPet --snapshot DIR   Render scene PNGs for documentation and QA.
+          TouchPet --icons DIR      Write AppIcon.iconset PNGs for iconutil.
           TouchPet --version        Print the version.
           TouchPet --help           Show this help.
         """
     )
+    exit(0)
+}
+
+if let flagIndex = arguments.firstIndex(of: "--icons") {
+    let path = arguments.indices.contains(flagIndex + 1)
+        ? arguments[flagIndex + 1]
+        : "build/AppIcon.iconset"
+    do {
+        try IconWriter.write(to: URL(fileURLWithPath: path))
+    } catch {
+        FileHandle.standardError.write(Data("Icon export failed: \(error)\n".utf8))
+        exit(1)
+    }
     exit(0)
 }
 

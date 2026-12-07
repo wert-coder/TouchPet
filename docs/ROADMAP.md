@@ -302,7 +302,7 @@ Tests/TouchPetKitTests/
 | Metric | Budget | How we hold it |
 | --- | --- | --- |
 | Average CPU | ≤ 5 % | measure every scene; cache static layers if needed |
-| Physical footprint | ≤ 16 MB | no image assets, no per-frame buffers retained |
+| Physical footprint | ≤ 16 MB | no scene image assets, no per-frame buffers retained |
 | Threads | ≤ 8 | one timer, one render path |
 | Frame CPU | ≤ 8 ms | measured 0.080–0.132 ms per scene (release, 620 × 30) |
 | Bundle | ≤ 1 MB | procedural art only |

@@ -1,6 +1,7 @@
 APP_NAME   := TouchPet
 BUILD_DIR  := build
 APP_BUNDLE := $(BUILD_DIR)/$(APP_NAME).app
+ICON       := Resources/AppIcon.icns
 CONFIG     ?= release
 BIN_DIR    := $(shell swift build -c $(CONFIG) --show-bin-path)
 
@@ -12,18 +13,19 @@ ifneq ($(TESTING_PLUGIN),)
 TEST_FLAGS := -Xswiftc -load-plugin-library -Xswiftc $(TESTING_PLUGIN)
 endif
 
-.PHONY: all build app run test snapshots install uninstall clean
+.PHONY: all build app run test snapshots icon install uninstall clean
 
 all: app
 
 build:
 	swift build -c $(CONFIG)
 
-app: build
+app: build icon
 	@rm -rf "$(APP_BUNDLE)"
-	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS"
+	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
 	@cp "$(BIN_DIR)/$(APP_NAME)" "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
 	@cp Resources/Info.plist "$(APP_BUNDLE)/Contents/Info.plist"
+	@cp "$(ICON)" "$(APP_BUNDLE)/Contents/Resources/AppIcon.icns"
 	@codesign --force --sign - "$(APP_BUNDLE)"
 	@echo "Built $(APP_BUNDLE)"
 
@@ -35,6 +37,11 @@ test:
 
 snapshots: build
 	"$(BIN_DIR)/$(APP_NAME)" --snapshot docs/media
+
+icon: build
+	@"$(BIN_DIR)/$(APP_NAME)" --icons build/AppIcon.iconset
+	@iconutil -c icns build/AppIcon.iconset -o "$(ICON)"
+	@echo "Built $(ICON)"
 
 install: app
 	@mkdir -p "$(HOME)/Applications"
