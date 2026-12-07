@@ -74,7 +74,7 @@ Accessibility permission. Everything else works without any permission.
 
 ### Download
 
-Grab the latest release: [TouchPet 0.3.0 — Shake the Tree](https://github.com/wert-coder/TouchPet/releases/latest).
+Grab the latest TouchPet release: [TouchPet 0.3.0 — Shake the Tree](https://github.com/wert-coder/TouchPet/releases/tag/v0.3.0).
 
 1. Download `TouchPet-0.3.0-arm64.zip` and unzip it.
 2. Drag `TouchPet.app` to `Applications` and open it.
