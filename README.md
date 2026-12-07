@@ -2,6 +2,12 @@
 
 A tiny pixel companion who lives on the MacBook Pro Touch Bar.
 
+[![CI](https://img.shields.io/github/actions/workflow/status/wert-coder/TouchPet/ci.yml?branch=main&style=flat-square)](https://github.com/wert-coder/TouchPet/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/wert-coder/TouchPet?display_name=tag&style=flat-square)](https://github.com/wert-coder/TouchPet/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/wert-coder/TouchPet?style=flat-square)](LICENSE)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat-square)](#requirements)
+[![Swift 6](https://img.shields.io/badge/Swift-6-orange?style=flat-square)](Package.swift)
+
 TouchPet turns the Touch Bar's app region into a small living place. A cat
 wanders a meadow that follows the real clock, naps when you leave it alone,
 brightens when you stroke it, and comes running when you tap the ground. Version
@@ -60,7 +66,18 @@ Accessibility permission. Everything else works without any permission.
 
 ## Install
 
-Build from source:
+### Download
+
+Grab the latest release: [TouchPet 0.3.0 — Shake the Tree](https://github.com/wert-coder/TouchPet/releases/latest).
+
+1. Download `TouchPet-0.3.0-arm64.zip` and unzip it.
+2. Drag `TouchPet.app` to `Applications` and open it.
+3. Look for the paw in the menu bar. Quit from the paw menu.
+
+The release build is Apple silicon only, ad-hoc signed, and not notarized.
+If Gatekeeper objects, build from source below; Intel Macs build from source.
+
+### Build from source
 
 ```sh
 git clone https://github.com/wert-coder/TouchPet.git
@@ -77,8 +94,7 @@ open ~/Applications/TouchPet.app
 ```
 
 `make app` builds a release binary and ad-hoc signs a self-contained
-`build/TouchPet.app`. There is no notarized download; build locally if
-Gatekeeper objects to a transferred bundle.
+`build/TouchPet.app`.
 
 TouchPet is a menu bar app with no Dock icon. Quit it from the paw menu.
 

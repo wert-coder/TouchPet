@@ -1,0 +1,81 @@
+name: Bug report
+description: Something is broken, crashes, or looks wrong.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. TouchPet only runs on MacBook Pro models with a
+        Touch Bar (2016–2022). Please include the version, macOS version, and
+        Mac model below.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and where on the bar?
+      placeholder: The cat freezes at the left edge after a scene switch.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open TouchPet
+        2. Choose Autumn Hollow
+        3. Tap the canopy
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: TouchPet version
+      placeholder: 0.3.0 (build 3)
+    validations:
+      required: true
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 15.1
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Mac model
+      placeholder: MacBook Pro with Touch Bar
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Optional: `log show --last 5m --predicate 'process == \"TouchPet\"' --style compact`"
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I am running TouchPet on a Mac with a Touch Bar.
+          required: true
+        - label: I searched existing issues and the troubleshooting section.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/wert-coder/TouchPet#troubleshooting
+    about: The paw is missing, Escape does not fire, or the bar did not come back after sleep.
+  - name: Latest release
+    url: https://github.com/wert-coder/TouchPet/releases/latest
+    about: Download the current build and read the release notes.
