@@ -324,6 +324,19 @@ public struct PetBrain: Sendable {
         mood = .walking
     }
 
+    /// Something moved nearby, such as a shaken tree. The cat wakes and flicks
+    /// an ear, and turns toward the sound if it is not already walking.
+    /// Deliberately does not change its destination: a shake should not
+    /// hijack a call or a chase.
+    public mutating func notice(toward point: Double) {
+        wake()
+        sinceInteraction = 0
+        earFlickRemaining = Self.earFlickDuration
+        if mood != .walking {
+            setFacing(point >= x ? 1 : -1)
+        }
+    }
+
     /// Called when the user returns after a long absence.
     public mutating func greet() {
         happiness = min(1, happiness + 0.05)

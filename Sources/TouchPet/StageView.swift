@@ -9,6 +9,7 @@ final class StageView: NSView {
         case none
         case petting
         case calling
+        case tree
         case escape
     }
 
@@ -26,6 +27,11 @@ final class StageView: NSView {
     private var captionStart: TimeInterval?
     private var captionText = ""
     private var captionAccent = RGB(hex: 0xFFFFFF)
+    /// The canopy shake runs on the brain's animation clock so it freezes with
+    /// the scene and stays deterministic in snapshots.
+    private var treeShakeStart: Double?
+    private var treeShakeSeed: UInt64 = 0x5EED_0000
+    private var lastTreeShakeAt: Double = -1
     /// True once the Touch Bar delivers raw NSTouch events. Gesture
     /// recognizers are only a fallback so a touch never counts twice.
     private var receivedRawTouches = false
@@ -148,6 +154,7 @@ final class StageView: NSView {
         guard next != selection else { return }
         previousSelection = selection
         selection = next
+        treeShakeStart = nil
 
         let now = ProcessInfo.processInfo.systemUptime
         selectionChangedAt = now
@@ -184,6 +191,16 @@ final class StageView: NSView {
         renderFrame(hour: Self.localHour())
     }
 
+    private func currentCanopyShake() -> CanopyShake? {
+        guard let start = treeShakeStart else { return nil }
+        let age = brain.animationTime - start
+        guard age >= 0, age < CanopyShake.maximumAge else {
+            treeShakeStart = nil
+            return nil
+        }
+        return CanopyShake(age: age, seed: treeShakeSeed)
+    }
+
     private func renderFrame(hour: Double, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let width = max(1, Int(bounds.width.rounded()))
         let state = SceneState(catX: brain.x, catPose: brain.catPose(), particles: brain.particles)
@@ -192,7 +209,8 @@ final class StageView: NSView {
             hour: hour,
             time: brain.animationTime,
             showEscapeKey: showEscapeKey,
-            escapePressed: escapeFlash > 0
+            escapePressed: escapeFlash > 0,
+            canopyShake: currentCanopyShake()
         )
 
         var canvas: Canvas
@@ -282,10 +300,17 @@ final class StageView: NSView {
         if abs(x - brain.x) <= 18 {
             interaction = .petting
             brain.pet(toward: x)
-        } else {
-            interaction = .calling
-            brain.walk(to: x)
+            return
         }
+
+        if let canopy = canopyRegion, canopy.contains(Int(x)) {
+            interaction = .tree
+            shakeCanopy(toward: Double(canopy.lowerBound + canopy.upperBound) / 2)
+            return
+        }
+
+        interaction = .calling
+        brain.walk(to: x)
     }
 
     private func handleTouchMoved(at point: CGPoint) {
@@ -300,9 +325,34 @@ final class StageView: NSView {
             }
         case .calling:
             brain.follow(toward: x)
+        case .tree:
+            guard let canopy = canopyRegion, canopy.contains(Int(x)) else {
+                interaction = .none
+                return
+            }
+            shakeCanopy(toward: Double(canopy.lowerBound + canopy.upperBound) / 2)
         case .escape, .none:
             break
         }
+    }
+
+    private var canopyRegion: ClosedRange<Int>? {
+        WorldRenderer.canopyHitRegion(
+            for: selection.scene,
+            width: max(1, Int(bounds.width.rounded()))
+        )
+    }
+
+    /// A drag across the canopy re-triggers at most every 0.28 s. The cat
+    /// notices the movement but keeps its current path.
+    private func shakeCanopy(toward point: Double) {
+        let now = brain.animationTime
+        guard now - lastTreeShakeAt >= 0.28 else { return }
+
+        lastTreeShakeAt = now
+        treeShakeStart = now
+        treeShakeSeed &+= 0x9E37_79B9_7F4A_7C15
+        brain.notice(toward: point)
     }
 
     // MARK: - Gesture fallback

@@ -5,8 +5,8 @@ A tiny pixel companion who lives on the MacBook Pro Touch Bar.
 TouchPet turns the Touch Bar's app region into a small living place. A cat
 wanders a meadow that follows the real clock, naps when you leave it alone,
 brightens when you stroke it, and comes running when you tap the ground. Version
-0.2 adds four scenes and four companions, chosen from the menu bar and
-remembered between launches.
+0.3 adds a tree you can shake; 0.2 introduced four scenes and four companions,
+chosen from the menu bar and remembered between launches.
 
 ![Four scenes and four companions](docs/media/12-packs-day.png)
 
@@ -26,6 +26,9 @@ Columns: Mochi, Pip, Miso, Biscuit.*
   night; drifting clouds, ambient wildlife, and per-scene weather.
 - **Direct touch.** Tap the cat to pet it, drag across it to keep stroking,
   tap the ground to call it, drag to lead it on a chase.
+- **Shake the tree.** Tap or drag the canopy in Cherry Meadow or Autumn
+  Hollow for a short branch wobble and a burst of petals or leaves. The cat
+  flicks an ear and looks over without abandoning a walk.
 - **Four places.** Cherry Meadow, Autumn Hollow, Snowfall Pines, and
   Seaside Dusk, each with its own hero prop, palette grade, ground, and
   ambient life.
@@ -89,9 +92,23 @@ TouchPet is a menu bar app with no Dock icon. Quit it from the paw menu.
 | Drag across the cat | Continuous petting |
 | Tap the ground | The cat trots to that spot |
 | Drag along the bar | The cat chases your finger, then settles |
+| Tap or drag a tree canopy | Shakes the tree and releases petals or leaves |
 | Leave it alone | Sits after ~20 s, curls up and sleeps after ~80 s |
 | Return after hours | Greeting hearts and a small happiness boost |
 | Tap the optional `esc` keycap | Sends a real Escape key press |
+
+### Shake the tree
+
+In Cherry Meadow and Autumn Hollow, tap or drag the hero canopy. The crown
+sways a couple of pixels and lets go of a short burst of blossom petals or
+maple leaves; drag across it to shake again. A sleeping cat wakes and flicks
+an ear toward the sound; a walking cat keeps its path.
+
+![Four moments of a cherry shake](docs/media/15-cherry-shake.png)
+
+*Cherry Meadow at 0, 0.18, 0.45, and 1.1 s after one tap. Autumn Hollow uses
+the same gesture with maple leaves
+([sheet](docs/media/16-autumn-shake.png)).*
 
 Open the paw in the menu bar to:
 
@@ -135,16 +152,18 @@ TouchPetKit                         TouchPet (app)
   RGB, Canvas, PixelFont              AppDelegate, PrivateTouchBar
   Palette, WorldRenderer              StageView (30 fps loop, touches)
   Scenes/ (catalogue + painters)      MenuBarController
-  CatSprite, PetSprite, PetCatalog    EscapeKeySender
-  PetBrain, Particle                  StateStore
-                                      SnapshotRenderer
+  CanopyShake                         EscapeKeySender
+  CatSprite, PetSprite, PetCatalog    StateStore
+  PetBrain, Particle                  SnapshotRenderer
 ```
 
 `WorldRenderer.render` composes a frame from one shared pipeline: sky,
 sun/moon, stars, clouds, scene backdrop, ground, cat, particles, scene
 ambience and foreground, then the Escape key. Scenes supply layers and a
 palette grade; companions supply a morphology, coat, markings, accessory, and
-gait. Neither forks the frame loop.
+gait. Neither forks the frame loop. A shake is a `CanopyShake(age:seed:)` on
+`SceneOptions`; the renderer stays pure, and `StageView` owns the clock, touch
+priority, and cooldown.
 
 The Touch Bar adapter in `PrivateTouchBar.swift` is the only place that calls
 private `DFRFoundation` symbols. They are resolved at runtime; if a macOS
@@ -183,7 +202,7 @@ no retained per-frame buffers and no image assets.
 ## Development
 
 ```sh
-make test        # 77 tests in 9 suites
+make test        # 85 tests in 10 suites
 make snapshots   # regenerate docs/media/ (1×/2× review images)
 make app         # release bundle at build/TouchPet.app
 make run         # build and open
@@ -242,10 +261,11 @@ log stream --level debug --predicate 'subsystem == "io.github.wertcoder.touchpet
 
 ## Project status
 
-Version 0.2.0. The scene/companion catalogue, cat rig, meadow, switching,
-persistence, tests, and documentation are complete. The Touch Bar mini-game
-and the shake-the-tree petal burst remain deliberately parked; see
-[docs/ROADMAP.md](docs/ROADMAP.md).
+Version 0.3.0. The scene/companion catalogue, cat rig, meadow, switching,
+persistence, tree shake, tests, and documentation are complete. Cherry Meadow
+and Autumn Hollow have shakeable canopies; Snowfall Pines and Seaside Dusk
+keep their hero props non-interactive for now. The Touch Bar mini-game remains
+deliberately parked; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 

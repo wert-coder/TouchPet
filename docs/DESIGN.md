@@ -125,27 +125,29 @@ Rules:
 
 ## 5. The cat
 
-The cat is a 34 × 21 sprite drawn from one rig. The head is oversized and
-turned about 20° toward the viewer; the body is a low horizontal oval; four
-legs are visible; the tail is carried high with dark rings and a cream tip.
-The standing silhouette is wider than it is tall. That is the fix that makes
-the animal read as a cat rather than a person in a suit.
+The cat is a 34 × 21 sprite drawn from one rig. The standing head is
+front-facing and oversized, using the same ears, eyes, muzzle, and blush as
+the sitting pose; the body is a short horizontal oval; four legs are visible;
+the tail is carried high with dark rings and a cream tip. The standing
+silhouette is wider than it is tall. That is the fix that makes the animal
+read as a cat rather than a person in a suit.
 
 ### Poses
 
 | Pose | Design |
 | --- | --- |
 | **Stand / idle** | Four paws planted, weight shift, tail sway, blink, ear flick, occasional look-around and yawn |
-| **Walk** | Four-beat lateral walk at wander speed; diagonal trot when chasing; 1 px body/head bob; paws lift 1 px |
-| **Turn** | 0.15 s squash and tail whip so the mirror flip is not a pop |
+| **Walk** | Diagonal trot at wander and chase speeds; the head stays level while the body bobs 1 px between diagonal contacts; paws lift 1 px |
+| **Turn** | 0.18 s squash and tail whip so the mirror flip is not a pop |
 | **Sit** | Front-facing chibi sit, kept from 0.1 because it is the emotional anchor; settle frame and dust make the turn read |
 | **Sleep** | Curled loaf rebuilt on the new rig; slow breathing, twitching ear, drifting Zzz |
 | **Happy** | Open eyes with sparkle, open smile and tongue, blush, floating hearts |
 
-The front-facing sit is intentionally a different view from the side walk.
-The cat turns to face you when it sits; the settle frame and a small dust
-puff cover the transition. This is more important than anatomical continuity:
-the sit is the pose people pet, and it should look directly at them.
+The sit and the walk share the same front-facing face. The sit centers that
+face over a pear-shaped body; the walk carries it above a side-view torso.
+The settle frame and a small dust puff cover the transition. This is more
+important than anatomical continuity: the sit is the pose people pet, and it
+should look directly at them.
 
 ### Motion
 
@@ -173,9 +175,9 @@ animation. Differentiation comes from silhouette and data:
 
 | Companion | Silhouette | Coat and accessory | Gait |
 | --- | --- | --- | --- |
-| **Mochi** | Round head, kitten proportions | Ginger tabby, cream chest, red collar, gold bell | Light four-beat walk |
+| **Mochi** | Round head, kitten proportions | Ginger tabby, cream chest, red collar, gold bell | Light diagonal trot |
 | **Pip** | Sleek head and body, longer legs | Black with white bib and socks, teal collar, gold eyes | Smooth trot |
-| **Miso** | Fluffy body, plume tail | White base, orange and black patches, pink collar | Soft walk |
+| **Miso** | Fluffy body, plume tail | White base, orange and black patches, pink collar | Soft trot |
 | **Biscuit** | Dog muzzle, upright ears, curled tail | Cream and orange, red bandana | Bouncy trot |
 
 A palette swap alone is not a companion. Each one changes at least one
@@ -227,7 +229,51 @@ filtering the same picture.
 
 ---
 
-## 8. Switching and caption
+## 8. Shaking the tree
+
+Cherry Meadow and Autumn Hollow expose their hero canopy as a direct touch
+target. A tap starts a shake; a drag across the canopy shakes it again at most
+every 0.28 s. The gesture is an ornament, not a mode: petting, calling, and
+Escape keep their existing rules and priority.
+
+### Motion
+
+- **The canopy moves, the tree does not.** The trunk stays planted; only the
+  crown and its branches take a single damped sine, capped at ±2 px and fully
+  settled by 0.75 s.
+- The first offset is the strongest and each swing loses amplitude. The cat
+  is never moved by the shake.
+- The hit region is the canopy's horizontal footprint. The bar is only 30 px
+  tall, so there is no separate vertical target to draw or explain.
+
+### Burst
+
+- 22 particles per shake (24 in the unused snow hook), with a 1–2 px body.
+  They spawn across the canopy, fall with per-particle speed and drift, and
+  flutter on the same slow sine language as ambient petals and leaves.
+- Colours come from the scene's existing blossom or leaf ramp and are graded
+  toward the sky at night. No new palette entries are introduced.
+- Each particle is analytic from age and seed: spawn point, velocity,
+  lifetime, fade, tone, and width. There is no retained particle list and no
+  per-frame buffer; two frames at the same age are identical. The burst is
+  gone by 2.4 s, though most particles are gone by about 1.6 s.
+- Petals and leaves draw after the cat, like ambient weather, so a burst can
+  pass in front of the cat without becoming foreground geometry.
+
+### Cat
+
+- A shake calls `PetBrain.notice(toward:)`: the cat wakes, flicks an ear for
+  0.24 s, and turns toward the canopy if it is not walking.
+- It never changes a destination. A cat on a call or chase keeps its path and
+  facing; only the ear moves.
+- There is no pounce in this version. The reaction is a glance, not a game.
+- Touch priority is Escape, then cat, then canopy, then ground, so a tap on
+  the cat is always petting and a tree tap cannot steal a call.
+
+Only Cherry and Autumn expose a canopy. Snowfall and Seaside return no target
+until their hero props get the same treatment.
+
+## 9. Switching and caption
 
 A scene switch is a 0.45 s ordered-dither crossfade between two complete
 renders. The 4×4 Bayer pattern is chosen because it looks intentional at
@@ -245,7 +291,7 @@ tooltip, no HUD.
 
 ---
 
-## 9. Readability and accessibility
+## 10. Readability and accessibility
 
 - **Silhouette check.** The cat must be recognizable in a black fill. The
   four legs, high tail, and pointed ears do the work.
@@ -257,13 +303,15 @@ tooltip, no HUD.
 - **Motion check.** Nothing flashes faster than 3 Hz. Ambient motion is
   slow and low-amplitude. The crossfade is a one-time 0.45 s transition.
 - **Touch targets.** The cat's hit area is 36 px wide, larger than the
-  sprite. The Escape key reserves 52 px. The menu duplicates every action.
+  sprite, and comes before the canopy. The canopy spans the hero crown in
+  Cherry and Autumn. The Escape key reserves 52 px. The menu duplicates every
+  action.
 - **No forced attention.** The app never steals focus, never shows
   notifications, and never animates the menu bar icon.
 
 ---
 
-## 10. What we deliberately did not do
+## 11. What we deliberately did not do
 
 - **No tall portrait cat.** It read as a person in a suit. The side rig is
   wider than it is tall.
@@ -273,17 +321,19 @@ tooltip, no HUD.
   comes from layers and value, not camera motion.
 - **No particle storm.** Petals, snow, and leaves are sparse and varied;
   quantity would compete with the cat.
+- **No full-tree wobble.** A shake moves the canopy by at most two pixels;
+  the trunk, roots, and ground stay put so the world does not feel rubbery.
 - **No per-scene UI.** Scene and companion selection lives in the menu bar,
   not in the strip.
 - **No asset pipeline.** All art is code. This keeps the bundle under 1 MB
   and every frame deterministic.
 
-Parked ideas — the Touch Bar mini-game and the shake-the-tree petal burst —
-are documented in [ROADMAP.md](ROADMAP.md) and are not part of 0.2.
+The Touch Bar mini-game remains parked, and Snowfall and Seaside have no
+shakeable hero yet; both are documented in [ROADMAP.md](ROADMAP.md).
 
 ---
 
-## 11. Review gates
+## 12. Review gates
 
 A scene or pose ships only when:
 
@@ -295,3 +345,5 @@ A scene or pose ships only when:
 6. `make test` and `make snapshots` pass, and the snapshot was reviewed at
    1× and 2×.
 7. Renderer time stays under 1 ms/frame at 620 × 30 in release.
+8. A direct-manipulation gesture never changes the priority of petting,
+   calling, or Escape.

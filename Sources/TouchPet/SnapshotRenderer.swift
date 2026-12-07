@@ -191,6 +191,158 @@ enum SnapshotRenderer {
             elapsed: 0.75
         )
         try write(captioned, named: "14-caption.png", to: directory)
+
+        try write(
+            renderShakeSheet(
+                scene: .cherryMeadow,
+                character: .mochi,
+                hour: 10.5,
+                time: 21,
+                catX: 330,
+                seed: 0x5EED_0001
+            ),
+            named: "15-cherry-shake.png",
+            to: directory
+        )
+        try write(
+            renderShakeSheet(
+                scene: .autumnHollow,
+                character: .pip,
+                hour: 17.8,
+                time: 22,
+                catX: 310,
+                seed: 0x5EED_0002
+            ),
+            named: "16-autumn-shake.png",
+            to: directory
+        )
+        try write(
+            renderPoseSheet(),
+            named: "17-pet-poses.png",
+            to: directory,
+            scale: 4
+        )
+    }
+
+    /// Every companion across a walk cycle, plus sit, sleep, and happy. The
+    /// sheet exists because the moving face and stride are hard to judge on
+    /// the Touch Bar alone.
+    private static func renderPoseSheet() -> Canvas {
+        var idle = CatPose()
+        idle.eyes = .open
+
+        var sitting = CatPose()
+        sitting.sitting = true
+
+        var sleeping = CatPose()
+        sleeping.sleeping = true
+        sleeping.eyes = .closed
+
+        var happy = CatPose()
+        happy.eyes = .happy
+
+        var poses: [CatPose] = [idle]
+        for step in 0..<8 {
+            var walking = CatPose()
+            walking.moving = true
+            walking.walkPhase = Double(step) / 8
+            poses.append(walking)
+        }
+        poses.append(sitting)
+        poses.append(sleeping)
+        poses.append(happy)
+        for step in 0..<4 {
+            var running = CatPose()
+            running.moving = true
+            running.running = true
+            running.walkPhase = Double(step) / 4
+            poses.append(running)
+        }
+
+        let cellWidth = 44
+        let cellHeight = WorldRenderer.barHeight
+        let gutter = 6
+        var sheet = Canvas(
+            width: cellWidth * poses.count + gutter * (poses.count + 1),
+            height: cellHeight * PetID.allCases.count
+                + gutter * (PetID.allCases.count + 1),
+            color: RGB(hex: 0x0B1118)
+        )
+
+        for (row, character) in PetID.allCases.enumerated() {
+            for (column, pose) in poses.enumerated() {
+                var cell = Canvas(width: cellWidth, height: cellHeight)
+                cell.fill(
+                    PixelRect(x: 0, y: 0, width: cellWidth, height: WorldRenderer.groundTop),
+                    color: RGB(hex: 0x9CCFE8)
+                )
+                cell.fill(
+                    PixelRect(
+                        x: 0,
+                        y: WorldRenderer.groundTop,
+                        width: cellWidth,
+                        height: cellHeight - WorldRenderer.groundTop
+                    ),
+                    color: RGB(hex: 0x6F9E4A)
+                )
+                cell.fill(
+                    PixelRect(x: 0, y: WorldRenderer.groundTop, width: cellWidth, height: 1),
+                    color: RGB(hex: 0x57833A)
+                )
+                let sprite = PetSprite.render(
+                    pose,
+                    character: PetCatalog.character(for: character)
+                )
+                cell.blit(sprite, x: (cellWidth - CatSprite.width) / 2, y: 5)
+                sheet.blit(
+                    cell,
+                    x: gutter + column * (cellWidth + gutter),
+                    y: gutter + row * (cellHeight + gutter)
+                )
+            }
+        }
+        return sheet
+    }
+
+    /// Four moments of one shake, stacked at the reference width. The same
+    /// animation time in every row keeps the only difference the impulse.
+    private static func renderShakeSheet(
+        scene: SceneID,
+        character: PetID,
+        hour: Double,
+        time: Double,
+        catX: Double,
+        seed: UInt64
+    ) -> Canvas {
+        let phases: [Double] = [0, 0.18, 0.45, 1.1]
+        let gutter = 6
+        var pose = CatPose()
+        pose.sitting = true
+        let state = SceneState(catX: catX, catPose: pose)
+        var sheet = Canvas(
+            width: width + gutter * 2,
+            height: (WorldRenderer.barHeight + gutter) * phases.count + gutter,
+            color: RGB(hex: 0x0B1118)
+        )
+
+        for (row, age) in phases.enumerated() {
+            let frame = WorldRenderer.render(
+                state: state,
+                options: SceneOptions(
+                    width: width,
+                    hour: hour,
+                    time: time,
+                    canopyShake: CanopyShake(age: age, seed: seed)
+                ),
+                selection: WorldSelection(scene: scene, character: character)
+            )
+            sheet.blit(
+                frame,
+                x: gutter,
+                y: gutter + row * (WorldRenderer.barHeight + gutter)
+            )
+        }
+        return sheet
     }
 
     /// Four scenes down, four companions across. The sheet is the review and

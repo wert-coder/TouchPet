@@ -44,12 +44,20 @@ struct PetCatalogTests {
 
     @Test("calico patches and tuxedo collar are present")
     func markings() {
+        let layout = CatSprite.layout(for: CatPose())
         let miso = PetSprite.render(CatPose(), character: PetCatalog.character(for: .miso))
-        #expect(miso.color(atX: 8, y: 10) == RGB(hex: 0xD98242))
-        #expect(miso.color(atX: 15, y: 14) == RGB(hex: 0x2F2A28))
+        #expect(miso.color(atX: 8 + layout.squash, y: layout.bodyTop + 2) == RGB(hex: 0xD98242))
+        #expect(miso.color(atX: 13 + layout.squash, y: layout.bodyTop + 4) == RGB(hex: 0x2F2A28))
 
         let pip = PetSprite.render(CatPose(), character: PetCatalog.character(for: .pip))
-        #expect(pip.color(atX: 23, y: 14) == RGB(hex: 0x2E8C8C))
+        let collar = RGB(hex: 0x2E8C8C)
+        var foundCollar = false
+        for y in 0..<pip.height {
+            for x in 0..<pip.width where pip.color(atX: x, y: y) == collar {
+                foundCollar = true
+            }
+        }
+        #expect(foundCollar)
     }
 
     @Test("unknown character ids fall back to Mochi")

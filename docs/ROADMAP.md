@@ -1,11 +1,14 @@
-# TouchPet 0.2 — Living World
+# TouchPet Roadmap
 
-**Status:** M5 complete · M6 complete · M7 complete · v0.2.0 released
+**Status:** M5–M8 complete · v0.2.0 and v0.3.0 released
 
-This roadmap covers the next pass: fixing the cat's silhouette and movement,
-turning the meadow into a layered living place, and adding selectable scene
-and companion packs. The order matters. The cat and the meadow are polished
-first; variety comes after the foundation is right.
+The Living World pass (M5–M7) shipped as 0.2.0. M8 records the 0.3.0
+shake-the-tree follow-up. The body below remains the plan that shaped 0.2.
+
+This roadmap covers the Living World pass: fixing the cat's silhouette and
+movement, turning the meadow into a layered living place, and adding
+selectable scene and companion packs. The order matters. The cat and the
+meadow are polished first; variety comes after the foundation is right.
 
 ---
 
@@ -51,32 +54,31 @@ first-class, data-driven choices.
 
 ### View and rig
 
-Replace the standing/walking sprite with a low three-quarter side view. The
-head stays oversized and turns slightly toward the viewer so the face remains
-the emotional anchor.
+The standing/walking sprite is a four-paw side body with a front-facing,
+oversized head. The face is the same chibi face as the sit, so the character
+does not change identity between poses.
 
 | Part | Specification |
 | --- | --- |
 | Canvas | 34 × 21, baseline row 20, ground row 25 |
-| Body | horizontal oval, 18 × 7, chest cream, slight belly tuck |
-| Head | 13 × 11, oversized, turned ~20° to camera |
-| Eyes | near eye 3 × 4 with sparkle, far eye 2 × 2, green iris |
+| Body | compact horizontal oval, chest cream, slight belly tuck |
+| Head | 13 × 10, oversized, front-facing, same face as the sit |
+| Eyes | both 3 × 2 with sparkle and green iris |
 | Ears | two pointed triangles, pink inner, independent flick |
 | Legs | four 2 px legs, cream socks, far legs one tone darker |
 | Tail | 1–2 px curve, dark rings, cream tip, carried high |
-| Accessory | red collar and gold bell, sits under the head |
+| Accessory | collar and gold bell wrapped under the chin |
 
 ### Poses
 
 - **Stand / idle:** four paws planted, weight shift, slow tail sway, blink,
   ear flick, occasional look-around and yawn.
-- **Walk:** four-beat lateral walk at wandering speed. Diagonal pairs at
-  chase speed. Body and head bob 1 px, tail counter-sways, paws lift 1 px.
-- **Turn:** a short 0.15 s squash and tail whip when direction reverses, so
+- **Walk:** diagonal trot at both wandering and chase speeds. The head stays
+  level while the body bobs 1 px between diagonal contacts; paws lift 1 px.
+- **Turn:** a short 0.18 s squash and tail whip when direction reverses, so
   the mirror flip is not a pop.
 - **Sit:** keep the current front-facing chibi sit. Add a settle frame and a
-  small dust puff so the switch from side profile to front sit reads as the
-  cat turning to face you.
+  small dust puff so the switch from side body to front sit reads cleanly.
 - **Sleep:** keep the curled loaf, but rebuild the head and tail from the new
   rig so the anatomy matches.
 - **Happy:** open eyes with sparkle, open smile and tongue, blush, hearts.
@@ -166,9 +168,9 @@ ambient system. Time of day still applies everywhere.
 
 | Companion | Species / silhouette | Coat and accessory | Gait | Personality |
 | --- | --- | --- | --- | --- |
-| **Mochi** | ginger kitten, round head | orange tabby, cream chest, red collar + bell | light four-beat walk | playful, eager |
+| **Mochi** | ginger kitten, round head | orange tabby, cream chest, red collar + bell | light diagonal trot | playful, eager |
 | **Pip** | tuxedo cat, sleek | black with white bib and socks, teal collar, gold eyes | smooth trot | calm, elegant |
-| **Miso** | calico cat, fluffy | white base, orange and black patches, pink collar, plume tail | soft walk | curious, sleepy |
+| **Miso** | calico cat, fluffy | white base, orange and black patches, pink collar, plume tail | soft trot | curious, sleepy |
 | **Biscuit** | Shiba Inu puppy | cream and orange, curled tail, bandana | bouncy trot | confident, silly |
 
 The cat rig is shared. Characters vary head shape, ear shape, tail shape,
@@ -376,6 +378,32 @@ switches smoothly, and survives relaunch within budget.
 - [x] Final naming, warnings, dead-code pass.
 - [x] 0.2.0 tag and release notes.
 
+### M8 — Shake the tree (v0.3)
+
+A direct-manipulation gesture for the meadow. It should feel physical, not
+like a button:
+
+- A short, damped canopy wobble (±2 px, settled by 0.75 s) plus a capped
+  burst from the canopy.
+- The burst reuses the scene's wind/flutter language; it is an analytic pass
+  of at most 22 particles, never a permanent emitter.
+- The cat notices: wake, ear flick, turn toward the tree. It keeps its path
+  and never walks to the tree.
+- Cherry and Autumn expose a canopy target; Snowfall and Seaside return none
+  until their hero props get a hook.
+- Touch priority is Escape > cat > canopy > ground, with a 0.28 s re-trigger
+  cooldown.
+
+- [x] `CanopyShake` age/seed/strength and `CanopyBurst` motion and styles.
+- [x] Cherry and Autumn canopy targets, aligned across bar widths.
+- [x] Damped canopy offset and capped burst in both scenes.
+- [x] `PetBrain.notice(toward:)` wake, ear flick, and look.
+- [x] Touch cooldown, priority, and drag re-trigger.
+- [x] Ten shake tests, two review sheets, docs, and 0.3.0 release.
+
+**Done when:** a tap or drag visibly shakes the canopy, releases a readable
+burst, and makes the cat notice without pulling it off a call or chase.
+
 ---
 
 ## 10. Risks
@@ -395,7 +423,8 @@ switches smoothly, and survives relaunch within budget.
 
 ## 11. Decisions locked for this pass
 
-1. **Four paws, three-quarter side view.** The front-facing biped is retired.
+1. **Four paws, front-facing face.** The front-facing biped is retired; the
+   head and face stay chibi and turn toward the viewer.
 2. **Keep the front-facing sit.** It was explicitly liked; add a transition.
 3. **No audio, no network, no new permissions.** The scene stays local and quiet.
 4. **Menu bar is the picker.** No settings window; the Touch Bar stays a stage.
@@ -407,8 +436,8 @@ switches smoothly, and survives relaunch within budget.
 
 ## 12. Parked ideas — do not schedule yet
 
-These are deliberately parked. Nothing here starts until M5, M6, and M7 are
-completely finished, documented, and released.
+These are deliberately parked. Nothing here starts until M5–M8 are completely
+finished, documented, and released.
 
 ### TouchPet Arcade
 
@@ -431,24 +460,5 @@ Constraints for any future game:
 - Each scene/companion pack should have a small cosmetic hook, not a
   gameplay fork.
 
-**Status:** idea only. Do not open implementation work until v0.2 is
+**Status:** idea only. Do not open implementation work until v0.3 has been
 released and the field has been quiet for a while.
-
-### Shake the tree
-
-A direct-manipulation idea for the meadow: dragging or tapping the cherry
-tree shakes the branch and releases a burst of petals or leaves. It should
-feel physical, not like a button:
-
-- A short, damped branch wobble (one or two pixels) plus a denser petal
-  burst from the canopy.
-- Petals keep the existing wind/flutter simulation; the burst is a temporary
-  emitter with a cap, not hundreds of permanent particles.
-- The cat can react: look up, flick an ear, or pounce at a falling petal.
-- Works for every scene's hero prop (maple leaves, snow, lantern light) with
-  a small per-scene hook, not a separate interaction system.
-- Touch target is the hero prop, not the cat; petting and calling keep their
-  current hit areas.
-
-**Status:** candidate for M5.2 if the meadow pass is stable; otherwise parked
-for after v0.2. Do not let it delay the cat rig or the pack architecture.

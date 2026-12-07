@@ -4,6 +4,11 @@ import Foundation
 /// the props that make it its own place are the maple, the hay bale, pumpkins,
 /// a crow on the fence, and a jack-o'-lantern that lights up after dusk.
 enum AutumnHollow {
+    static let trunkFraction = 0.80
+    static let canopyLeft = 64
+    static let canopyRight = 46
+    static let canopyBottom = 17
+
     private struct Leaf {
         let xFraction: Double
         let startY: Double
@@ -103,9 +108,40 @@ enum AutumnHollow {
         _ canvas: inout Canvas,
         palette: Palette,
         time: Double,
+        width: Int,
+        shakeOffset: Int = 0
+    ) {
+        drawMaple(
+            &canvas,
+            palette: palette,
+            time: time,
+            width: width,
+            shakeOffset: shakeOffset
+        )
+    }
+
+    static func drawCanopyBurst(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        shake: CanopyShake?,
         width: Int
     ) {
-        drawMaple(&canvas, palette: palette, time: time, width: width)
+        let trunkX = Int(Double(width) * trunkFraction)
+        CanopyBurst.draw(
+            &canvas,
+            style: .leaf,
+            palette: palette,
+            shake: shake,
+            originX: trunkX - canopyLeft,
+            canopyWidth: canopyLeft + canopyRight,
+            canopyTop: 0,
+            canopyBottom: canopyBottom
+        )
+    }
+
+    static func canopyHitRegion(width: Int) -> ClosedRange<Int> {
+        let trunkX = Int(Double(width) * trunkFraction)
+        return (trunkX - canopyLeft) ... (trunkX + canopyRight)
     }
 
     private static func farTop(x: Int) -> Int {
@@ -122,11 +158,12 @@ enum AutumnHollow {
         _ canvas: inout Canvas,
         palette: Palette,
         time: Double,
-        width: Int
+        width: Int,
+        shakeOffset: Int = 0
     ) {
         let night = palette.nightness
-        let sway = Int((WorldRenderer.wind(at: time) * 1.8).rounded())
-        let trunkX = Int(Double(width) * 0.80)
+        let sway = Int((WorldRenderer.wind(at: time) * 1.8).rounded()) + shakeOffset
+        let trunkX = Int(Double(width) * trunkFraction)
 
         let bark = RGB(hex: 0x5B3A28).mixed(with: .black, amount: 0.08 + night * 0.45)
         let barkLight = RGB(hex: 0x8A5B3C).mixed(with: .black, amount: 0.05 + night * 0.45)

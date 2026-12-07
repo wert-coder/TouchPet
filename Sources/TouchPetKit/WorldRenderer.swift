@@ -22,19 +22,23 @@ public struct SceneOptions: Sendable {
     public var time: Double
     public var showEscapeKey: Bool
     public var escapePressed: Bool
+    /// A tree shake triggered by a direct touch. `nil` on calm frames.
+    public var canopyShake: CanopyShake?
 
     public init(
         width: Int = 1000,
         hour: Double = 12,
         time: Double = 0,
         showEscapeKey: Bool = false,
-        escapePressed: Bool = false
+        escapePressed: Bool = false,
+        canopyShake: CanopyShake? = nil
     ) {
         self.width = width
         self.hour = hour
         self.time = time
         self.showEscapeKey = showEscapeKey
         self.escapePressed = escapePressed
+        self.canopyShake = canopyShake
     }
 }
 
@@ -55,6 +59,7 @@ public enum WorldRenderer {
         let width = max(1, options.width)
         var canvas = Canvas(width: width, height: barHeight)
         let palette = SceneCatalog.palette(for: selection.scene, hour: options.hour)
+        let canopyOffset = CanopyBurst.swayOffset(options.canopyShake)
 
         drawSky(&canvas, palette: palette)
         drawStars(&canvas, palette: palette, time: options.time, width: width)
@@ -67,7 +72,13 @@ public enum WorldRenderer {
             drawHills(&canvas, palette: palette, time: options.time, width: width)
             drawGround(&canvas, palette: palette, time: options.time, width: width)
             drawCherryTreeBase(&canvas, palette: palette, width: width)
-            drawCherryTree(&canvas, palette: palette, time: options.time, width: width)
+            drawCherryTree(
+                &canvas,
+                palette: palette,
+                time: options.time,
+                width: width,
+                shakeOffset: canopyOffset
+            )
             drawBluebird(&canvas, palette: palette, time: options.time, width: width)
             drawButterfly(&canvas, palette: palette, time: options.time, width: width)
             drawBee(&canvas, palette: palette, time: options.time, width: width)
@@ -91,7 +102,8 @@ public enum WorldRenderer {
                 &canvas,
                 palette: palette,
                 time: options.time,
-                width: width
+                width: width,
+                shakeOffset: canopyOffset
             )
             drawFireflies(&canvas, palette: palette, time: options.time, width: width)
 
@@ -134,11 +146,23 @@ public enum WorldRenderer {
         switch selection.scene {
         case .cherryMeadow:
             drawFallingPetals(&canvas, palette: palette, time: options.time, width: width)
+            drawCherryCanopyBurst(
+                &canvas,
+                palette: palette,
+                shake: options.canopyShake,
+                width: width
+            )
         case .autumnHollow:
             AutumnHollow.drawFallingLeaves(
                 &canvas,
                 palette: palette,
                 time: options.time,
+                width: width
+            )
+            AutumnHollow.drawCanopyBurst(
+                &canvas,
+                palette: palette,
+                shake: options.canopyShake,
                 width: width
             )
         case .snowfallPines:
@@ -204,6 +228,31 @@ public enum WorldRenderer {
 
     private static func treeX(for width: Int) -> Int {
         Int((Double(width) * Environment.cherryTree.xFraction).rounded())
+    }
+
+    /// The x span a tap can use to shake the scene's tree. The bar is
+    /// one-dimensional, so this is only the canopy's horizontal footprint;
+    /// `StageView` gives the cat and the Escape key priority inside it.
+    public static func canopyHitRegion(
+        for scene: SceneID,
+        width: Int
+    ) -> ClosedRange<Int>? {
+        guard width > 0 else { return nil }
+
+        let raw: ClosedRange<Int>
+        switch scene {
+        case .cherryMeadow:
+            let x = treeX(for: width)
+            raw = (x - treeTrunkX) ... (x - treeTrunkX + treeCanvasWidth - 1)
+        case .autumnHollow:
+            raw = AutumnHollow.canopyHitRegion(width: width)
+        case .snowfallPines, .seasideDusk:
+            return nil
+        }
+
+        let lower = max(0, raw.lowerBound)
+        let upper = min(width - 1, raw.upperBound)
+        return lower <= upper ? lower...upper : nil
     }
 
     private static func drawSky(_ canvas: inout Canvas, palette: Palette) {
@@ -1072,10 +1121,11 @@ public enum WorldRenderer {
         _ canvas: inout Canvas,
         palette: Palette,
         time: Double,
-        width: Int
+        width: Int,
+        shakeOffset: Int = 0
     ) {
         let x = treeX(for: width)
-        let sway = Int((wind(at: time) * 2.2).rounded())
+        let sway = Int((wind(at: time) * 2.2).rounded()) + shakeOffset
         let night = palette.nightness
 
         var tree = Canvas(width: treeCanvasWidth, height: treeCanvasHeight)
@@ -1257,6 +1307,25 @@ public enum WorldRenderer {
             RGB(hex: 0xF3A4BD).mixed(with: palette.skyMid, amount: night),
             RGB(hex: 0xD97C9B).mixed(with: palette.skyMid, amount: night),
         ]
+    }
+
+    private static func drawCherryCanopyBurst(
+        _ canvas: inout Canvas,
+        palette: Palette,
+        shake: CanopyShake?,
+        width: Int
+    ) {
+        let x = treeX(for: width)
+        CanopyBurst.draw(
+            &canvas,
+            style: .blossom,
+            palette: palette,
+            shake: shake,
+            originX: x - treeTrunkX,
+            canopyWidth: treeCanvasWidth,
+            canopyTop: 0,
+            canopyBottom: 16
+        )
     }
 
     private static func drawFallingPetals(

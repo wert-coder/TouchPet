@@ -72,20 +72,63 @@ public enum CatSprite {
 
     // MARK: - Poses
 
+    /// Anchor points shared by the sprite and the marking overlays. Miso's
+    /// calico patches must move with the head and body; hard-coded rectangles
+    /// drifted over her eyes during a walk.
+    struct Layout {
+        let headX: Int
+        let headTop: Int
+        let bodyTop: Int
+        let bob: Int
+        let squash: Int
+    }
+
+    static func layout(for pose: CatPose) -> Layout {
+        if pose.sleeping {
+            return Layout(headX: 19, headTop: 13, bodyTop: 0, bob: 0, squash: 0)
+        }
+        if pose.sitting {
+            let settle = pose.settle > 0.4 ? 1 : 0
+            return Layout(
+                headX: 11,
+                headTop: 2 + settle,
+                bodyTop: 10 + settle,
+                bob: 0,
+                squash: 0
+            )
+        }
+
+        let phase = pose.moving ? pose.walkPhase.truncatingRemainder(dividingBy: 1) : 0
+        // Trot suspension: the body rises between the two diagonal contacts,
+        // not during the swing itself.
+        let lift = pose.moving ? -cos(phase * .pi * 4) : 0
+        let bob = lift > 0.6 ? -1 : 0
+        // Only crouch for the first few frames of a turn. The old 0.3
+        // threshold held the squash for most of the 0.18 s flip and made the
+        // head look pinched while walking.
+        let squash = pose.turn > 0.65 ? 1 : 0
+        return Layout(
+            // The head sits over the chest, not out past the shoulders. This
+            // keeps the standing cat as compact as the sitting chibi.
+            headX: 18 + squash,
+            // The head stays level while the body bobs, so the face never
+            // shears or bobs out of phase with the neck.
+            headTop: 3 + squash,
+            bodyTop: 9 + bob + squash,
+            bob: bob,
+            squash: squash
+        )
+    }
+
     private static func drawStanding(
         _ canvas: inout Canvas,
         pose: CatPose,
         morphology: Morphology
     ) {
         let phase = pose.moving ? pose.walkPhase.truncatingRemainder(dividingBy: 1) : 0
-        // Two small lifts per stride, one over each diagonal push-off.
-        let gait = pose.moving ? sin(phase * .pi * 4) : 0
-        let bob = gait > 0.45 ? -1 : 0
-        // The head follows the body a beat later so the walk does not look
-        // like one rigid sprite sliding across the bar.
-        let headBob = pose.moving && sin((phase - 0.06) * .pi * 4) > 0.45 ? -1 : 0
-        // Compress the silhouette for a few frames when the cat turns around.
-        let squash = pose.turn > 0.3 ? 1 : 0
+        let layout = layout(for: pose)
+        let bob = layout.bob
+        let squash = layout.squash
         let sway = Int((pose.tailSway * 1.6).rounded())
 
         let tailPoints: [(Int, Int)]
@@ -93,100 +136,105 @@ public enum CatSprite {
             // A Shiba curl: the tail loops back over the haunch instead of
             // standing straight up.
             tailPoints = [
-                (7 + squash, 12 + bob),
-                (4 + squash, 12 + bob),
-                (3 + squash, 10 + bob),
-                (4 + squash, 8 + bob),
-                (6 + squash, 8 + bob),
+                (8 + squash, 13 + bob),
+                (5 + squash, 13 + bob),
+                (3 + squash, 11 + bob),
+                (3 + squash, 9 + bob),
+                (5 + squash, 8 + bob),
                 (7 + squash, 10 + bob),
             ]
         } else if pose.running {
             tailPoints = [
-                (7 + squash, 11 + bob),
-                (4 + squash, 10 + bob),
-                (2 + squash, 8 + bob),
-                (2 + squash, 6 + bob),
-                (4 + squash, 5 + bob),
+                (8 + squash, 13 + bob),
+                (5 + squash, 12 + bob),
+                (3 + squash, 11 + bob),
+                (2 + squash, 9 + bob),
+                (3 + squash, 7 + bob),
             ]
         } else {
+            // A high, friendly question mark: the base stays on the rump and
+            // the tip curls forward instead of ending in a stiff hook.
             tailPoints = [
-                (7 + squash, 11 + bob),
-                (4 + squash, 11 + bob),
-                (2 + squash, 9 + bob),
-                (2 + squash, 6 + bob),
-                (4 + squash, 4 + bob),
-                (6 + squash, 3 + bob),
+                (8 + squash, 13 + bob),
+                (5 + squash, 12 + bob),
+                (4 + squash, 10 + bob),
+                (4 + squash, 7 + bob),
+                (5 + squash, 5 + bob),
+                (7 + squash, 4 + bob),
+                (9 + squash, 5 + bob),
             ]
         }
         drawTail(
             &canvas,
             points: tailPoints,
             sway: sway,
-            rings: morphology == .dog ? [2, 4] : [3, 7, 10],
+            rings: morphology == .dog ? [2, 4] : [3, 6, 9],
             thick: morphology == .fluffy
         )
 
         // Far legs first, one tone darker so the body keeps its depth at 1×.
         drawLeg(
             &canvas,
-            x: 6 + squash,
+            x: 9 + squash,
             phase: phase + 0.00,
             moving: pose.moving,
             running: pose.running,
             far: true,
+            hind: true,
             bob: bob,
-            squash: squash,
             morphology: morphology
         )
         drawLeg(
             &canvas,
-            x: 18 + squash,
+            x: 20 + squash,
             phase: phase + 0.50,
             moving: pose.moving,
             running: pose.running,
             far: true,
+            hind: false,
             bob: bob,
-            squash: squash,
             morphology: morphology
         )
 
-        drawSideBody(&canvas, bob: bob, squash: squash, morphology: morphology)
+        drawSideBody(
+            &canvas,
+            bodyTop: layout.bodyTop,
+            squash: layout.squash,
+            morphology: morphology
+        )
 
         // Near legs sit in front of the belly, but start below the cream so
-        // they never draw over it.
+        // they never draw over it. Diagonal pairs share a phase: a cat at this
+        // speed trots, and the old four-beat offsets read as a pace.
         drawLeg(
             &canvas,
-            x: 11 + squash,
-            phase: phase + 0.25,
+            x: 12 + squash,
+            phase: phase + 0.50,
             moving: pose.moving,
             running: pose.running,
             far: false,
+            hind: true,
             bob: bob,
-            squash: squash,
             morphology: morphology
         )
         drawLeg(
             &canvas,
-            x: 22 + squash,
-            phase: phase + 0.75,
+            x: 23 + squash,
+            phase: phase + 0.00,
             moving: pose.moving,
             running: pose.running,
             far: false,
+            hind: false,
             bob: bob,
-            squash: squash,
             morphology: morphology
         )
 
-        drawSideCollar(
-            &canvas,
-            headTop: 3 + bob + headBob + squash,
-            squash: squash
-        )
+        drawSideCollar(&canvas, headX: layout.headX, headTop: layout.headTop)
         drawSideHead(
             &canvas,
-            top: 3 + bob + headBob + squash,
+            headX: layout.headX,
+            top: layout.headTop,
             eyes: pose.yawning ? .closed : pose.eyes,
-            squash: squash,
             running: pose.running,
             earFlick: pose.earFlick > 0.5,
             yawning: pose.yawning,
@@ -248,7 +296,7 @@ public enum CatSprite {
             yawning: pose.yawning,
             morphology: morphology
         )
-        drawCollar(&canvas, top: 2 + settle, lean: 0)
+        drawCollar(&canvas, headX: 11, top: 2 + settle)
 
         // Tail curled around the right hip and resting on the ground.
         let sittingTail: [(Int, Int)] = morphology == .dog
@@ -373,21 +421,24 @@ public enum CatSprite {
         moving: Bool,
         running: Bool,
         far: Bool,
+        hind: Bool,
         bob: Int,
-        squash: Int,
         morphology: Morphology
     ) {
         let angle = phase * 2 * .pi
-        let stride = running ? 3.6 : 2.6
-        let swing = moving ? Int((cos(angle) * stride).rounded()) : 0
+        let stride = running ? 4.4 : 3.4
+        // The foot goes back on the ground and forward through the air. With
+        // the old `+cos` swing the paws moonwalked: they swept forward while
+        // planted and backward while lifted.
+        let swing = moving ? Int((-cos(angle) * stride).rounded()) : 0
         let lift = moving && sin(angle) > 0.05 ? (running ? 2 : 1) : 0
-        let hipX = x + squash
+        let hipX = x
         let hipY = 13 + bob
         // At rest the hind hock kicks back and the front elbow pushes forward,
         // so even a still cat has jointed legs rather than four straight posts.
-        let restBend = moving ? 0 : (x < 15 ? -1 : 1)
-        let kneeX = hipX + restBend + Int((Double(swing) * 0.55).rounded())
-        let kneeY = 17 - (lift > 0 ? 1 : 0)
+        let restBend = moving ? 0 : (hind ? -1 : 1)
+        let kneeX = hipX + restBend + Int((Double(swing) * 0.5).rounded())
+        let kneeY = 16 - (lift > 0 ? 1 : 0)
         let footX = hipX + swing
         let footY = baselineRow - lift
         let legColor = far ? furDark : fur
@@ -396,7 +447,7 @@ public enum CatSprite {
         // The near hind leg gets a rounded haunch under the rump. Front legs
         // stay lean, which keeps the chest from looking like it has columns.
         if !far {
-            if x < 15 {
+            if hind {
                 canvas.fillEllipse(
                     in: PixelRect(x: hipX - 2, y: hipY - 2, width: 5, height: 5),
                     color: fur
@@ -439,18 +490,20 @@ public enum CatSprite {
 
     private static func drawSideBody(
         _ canvas: inout Canvas,
-        bob: Int,
+        bodyTop: Int,
         squash: Int,
         morphology: Morphology
     ) {
-        let left = 5 + squash
+        let left = 7 + squash
         let chunky = morphology == .dog || morphology == .fluffy
         let sleek = morphology == .sleek
-        let top = 8 + bob + squash
+        let top = bodyTop
         let rumpWidth = chunky ? 13 : 12
         let ribWidth = chunky ? 14 : 13
 
-        // Rump, ribcage, and chest overlap into one arched back.
+        // A short, round body with a clear chest. The head sits above the
+        // shoulders, and legs show below the belly, so the cat reads as a
+        // compact kitten instead of a long low ferret.
         canvas.fillEllipse(
             in: PixelRect(x: left, y: top + 1, width: rumpWidth, height: chunky ? 8 : 7),
             color: fur
@@ -465,15 +518,18 @@ public enum CatSprite {
         )
         canvas.fill(PixelRect(x: left + 3, y: top + 1, width: 14, height: 4), color: fur)
 
-        // A small cream belly patch. No chest bib in side view: the cream
-        // muzzle already sits close to the chest, and a bib made the two
-        // creams merge into a beard.
+        // Belly cream, plus a small chest bib. The collar and chin separate it
+        // from the muzzle, so the two creams no longer merge into a beard.
         canvas.fillEllipse(
-            in: PixelRect(x: left + 6, y: top + 6, width: 6, height: 2),
+            in: PixelRect(x: left + 7, y: top + 5, width: 7, height: 3),
             color: cream
         )
-        canvas.fill(PixelRect(x: left + 5, y: top + 7, width: 9, height: 1), color: furDark)
-        canvas.fill(PixelRect(x: left + 16, y: top + 5, width: 1, height: 3), color: furDark)
+        canvas.fill(PixelRect(x: left + 9, y: top + 7, width: 4, height: 1), color: creamDim)
+        canvas.fillEllipse(
+            in: PixelRect(x: left + 16, y: top + 4, width: 4, height: 3),
+            color: cream
+        )
+        canvas.fill(PixelRect(x: left + 17, y: top + 5, width: 1, height: 2), color: furDark)
 
         // Tabby stripes over the back and haunch.
         for offset in [2, 5, 8, 11] {
@@ -490,139 +546,102 @@ public enum CatSprite {
 
     private static func drawSideHead(
         _ canvas: inout Canvas,
+        headX: Int,
         top: Int,
         eyes: CatPose.Eyes,
-        squash: Int,
         running: Bool,
         earFlick: Bool,
         yawning: Bool,
         morphology: Morphology
     ) {
-        let hx = 20 + squash
-        let earLean = running ? -1 : 0
+        let hx = headX
         let flick = earFlick ? 1 : 0
-        let tallEar = morphology == .dog
-        let earTop = tallEar ? top - 3 : top - 2
-        let earBaseY = tallEar ? top - 2 : top - 1
-        let earBaseHeight = tallEar ? 3 : 2
+        let dog = morphology == .dog
+        // Running pins the ears back by a row without moving the whole head.
+        let droop = running ? 1 : 0
 
-        // Ears first, so the head covers their base. A flick slides the near
-        // ear outward by a pixel for two or three frames.
-        canvas.setPixel(hx + 2 + earLean, earTop, color: fur)
-        canvas.fill(PixelRect(x: hx + 1, y: earBaseY, width: 3, height: earBaseHeight), color: fur)
-        canvas.setPixel(hx + 2, earBaseY, color: pink)
-        canvas.setPixel(hx + 9 + earLean + flick, earTop, color: fur)
-        canvas.fill(PixelRect(x: hx + 8 + flick, y: earBaseY, width: 3, height: earBaseHeight), color: fur)
-        canvas.setPixel(hx + 9 + flick, earBaseY, color: pink)
+        // The same ears, crown, cheeks, and chin as the sitting pose. Reusing
+        // that geometry is what makes the standing kitten read as the same
+        // character instead of a wide-faced stranger.
+        let earTop = (dog ? top - 3 : top - 2) + droop
+        let earBaseY = (dog ? top - 2 : top - 1) + droop
+        let earBaseHeight = dog ? 3 : 2
 
-        // Rounded head, a little wider than tall. The chin stops above the
-        // collar instead of running down into the chest.
+        canvas.setPixel(hx + 1, earTop, color: fur)
+        canvas.fill(PixelRect(x: hx, y: earBaseY, width: 3, height: earBaseHeight), color: fur)
+        canvas.setPixel(hx + 1, earBaseY, color: pink)
+
+        canvas.setPixel(hx + 11 + flick, earTop, color: fur)
+        canvas.fill(PixelRect(x: hx + 10 + flick, y: earBaseY, width: 3, height: earBaseHeight), color: fur)
+        canvas.setPixel(hx + 11 + flick, earBaseY, color: pink)
+
+        // Rounded head with a narrow chin.
         canvas.fill(PixelRect(x: hx + 3, y: top, width: 7, height: 1), color: fur)
         canvas.fill(PixelRect(x: hx + 1, y: top + 1, width: 11, height: 1), color: fur)
-        canvas.fill(PixelRect(x: hx, y: top + 2, width: 13, height: 6), color: fur)
-        canvas.fill(PixelRect(x: hx + 1, y: top + 8, width: 11, height: 1), color: fur)
-        canvas.fill(PixelRect(x: hx + 3, y: top + 9, width: 7, height: 1), color: fur)
-        canvas.fill(PixelRect(x: hx + 5, y: top + 10, width: 3, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx, y: top + 2, width: 13, height: 4), color: fur)
+        canvas.fill(PixelRect(x: hx + 1, y: top + 6, width: 11, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx + 2, y: top + 7, width: 9, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx + 3, y: top + 8, width: 7, height: 1), color: fur)
+        canvas.fill(PixelRect(x: hx + 5, y: top + 9, width: 3, height: 1), color: fur)
         if morphology == .fluffy {
-            canvas.setPixel(hx - 1, top + 7, color: fur)
-            canvas.setPixel(hx + 13, top + 7, color: fur)
-            canvas.setPixel(hx + 1, top + 9, color: cream)
+            canvas.setPixel(hx - 1, top + 6, color: fur)
+            canvas.setPixel(hx + 13, top + 6, color: fur)
         }
 
-        // Tabby forehead and cheek shading.
-        canvas.fill(PixelRect(x: hx + 3, y: top + 1, width: 1, height: 2), color: stripe)
+        // Cheek shading and tabby forehead marks.
+        canvas.setPixel(hx + 1, top + 6, color: furDark)
+        canvas.setPixel(hx + 11, top + 6, color: furDark)
+        canvas.fill(PixelRect(x: hx + 4, y: top + 1, width: 1, height: 2), color: stripe)
         canvas.fill(PixelRect(x: hx + 6, y: top + 1, width: 1, height: 2), color: stripe)
-        canvas.fill(PixelRect(x: hx + 9, y: top + 1, width: 1, height: 2), color: stripe)
-        canvas.setPixel(hx, top + 7, color: furDark)
-        canvas.setPixel(hx + 12, top + 7, color: furDark)
+        canvas.fill(PixelRect(x: hx + 8, y: top + 1, width: 1, height: 2), color: stripe)
 
-        // Cream muzzle, then the eyes so the muzzle never covers them. The
-        // muzzle stops one row above the chin so it cannot run into the chest.
-        let muzzleWidth = morphology == .dog ? 5 : 6
-        canvas.fillEllipse(
-            in: PixelRect(x: hx + 4, y: top + 7, width: muzzleWidth, height: 2),
-            color: cream
-        )
-        canvas.setPixel(hx + 3, top + 8, color: creamDim)
-        canvas.setPixel(hx + 10, top + 8, color: creamDim)
+        if dog {
+            // Shiba eyebrow dots and wider cream cheeks.
+            canvas.setPixel(hx + 2, top + 1, color: cream)
+            canvas.setPixel(hx + 8, top + 1, color: cream)
+            canvas.setPixel(hx + 2, top + 6, color: cream)
+            canvas.setPixel(hx + 10, top + 6, color: cream)
+        }
 
-        drawSideEyes(&canvas, eyes: eyes, headX: hx, top: top)
+        drawEyes(&canvas, eyes: eyes, headX: hx, top: top)
 
-        // Pink nose, tiny mouth, open smile when petted, wide yawn on waking.
-        canvas.fill(PixelRect(x: hx + 6, y: top + 7, width: 2, height: 1), color: pink)
+        // Cream muzzle, dark dog nose or pink cat nose, tiny mouth or a wide
+        // waking yawn.
+        canvas.fillEllipse(in: PixelRect(x: hx + 4, y: top + 5, width: 6, height: 3), color: cream)
+        let nose = dog ? mouth : pink
+        canvas.fill(PixelRect(x: hx + 6, y: top + 5, width: 2, height: 1), color: nose)
         if yawning {
-            canvas.fill(PixelRect(x: hx + 5, y: top + 8, width: 4, height: 1), color: mouth)
-            canvas.setPixel(hx + 5, top + 9, color: mouth)
-            canvas.setPixel(hx + 6, top + 9, color: pink)
-            canvas.setPixel(hx + 7, top + 9, color: pink)
-            canvas.setPixel(hx + 8, top + 9, color: mouth)
+            canvas.fill(PixelRect(x: hx + 5, y: top + 6, width: 4, height: 2), color: mouth)
+            canvas.fill(PixelRect(x: hx + 6, y: top + 7, width: 2, height: 1), color: pink)
         } else if eyes == .happy {
-            canvas.fill(PixelRect(x: hx + 5, y: top + 8, width: 4, height: 1), color: mouth)
-            canvas.setPixel(hx + 6, top + 9, color: pink)
-            canvas.setPixel(hx + 7, top + 9, color: pink)
+            canvas.fill(PixelRect(x: hx + 5, y: top + 6, width: 4, height: 1), color: mouth)
+            canvas.setPixel(hx + 6, top + 7, color: pink)
+            canvas.setPixel(hx + 7, top + 7, color: pink)
         } else {
-            canvas.fill(PixelRect(x: hx + 6, y: top + 8, width: 2, height: 1), color: mouth)
-            canvas.setPixel(hx + 5, top + 8, color: creamDim)
-            canvas.setPixel(hx + 8, top + 8, color: creamDim)
+            // One pixel reads as a tiny closed mouth; a two-pixel bar under
+            // the nose looked like an open beak in side view.
+            canvas.setPixel(hx + 6, top + 6, color: mouth)
         }
 
         // Blush is what sells "kitten" more than any other pixel.
-        canvas.setPixel(hx + 2, top + 7, color: blush)
-        canvas.setPixel(hx + 11, top + 7, color: blush)
-    }
-
-    private static func drawSideEyes(
-        _ canvas: inout Canvas,
-        eyes: CatPose.Eyes,
-        headX: Int,
-        top: Int
-    ) {
-        let farEyeX = headX + 2
-        let nearEyeX = headX + 8
-
-        switch eyes {
-        case .open, .happy:
-            // 3×2 eyes with one lit pixel. A larger eye reads as a kitten, but
-            // keeping it only two rows tall avoids the old black-bar stare.
-            canvas.fill(PixelRect(x: farEyeX, y: top + 3, width: 3, height: 1), color: eye)
-            canvas.setPixel(farEyeX + 1, top + 3, color: furDark)
-            canvas.fill(PixelRect(x: farEyeX, y: top + 4, width: 3, height: 1), color: eye)
-            canvas.setPixel(farEyeX + 1, top + 4, color: iris)
-
-            canvas.fill(PixelRect(x: nearEyeX, y: top + 3, width: 3, height: 1), color: eye)
-            canvas.setPixel(nearEyeX + 1, top + 3, color: eyeShine)
-            canvas.fill(PixelRect(x: nearEyeX, y: top + 4, width: 3, height: 1), color: eye)
-            canvas.setPixel(nearEyeX + 1, top + 4, color: iris)
-            if eyes == .happy {
-                canvas.setPixel(nearEyeX + 2, top + 3, color: eyeShine)
-            }
-        case .blink:
-            canvas.fill(PixelRect(x: farEyeX, y: top + 4, width: 3, height: 1), color: eye)
-            canvas.fill(PixelRect(x: nearEyeX, y: top + 4, width: 3, height: 1), color: eye)
-        case .closed:
-            canvas.fill(PixelRect(x: farEyeX, y: top + 4, width: 3, height: 1), color: eye)
-            canvas.fill(PixelRect(x: nearEyeX, y: top + 4, width: 3, height: 1), color: eye)
-            canvas.setPixel(farEyeX, top + 5, color: eye)
-            canvas.setPixel(nearEyeX + 2, top + 5, color: eye)
-        }
+        canvas.setPixel(hx + 2, top + 5, color: blush)
+        canvas.setPixel(hx + 10, top + 5, color: blush)
     }
 
     private static func drawSideCollar(
         _ canvas: inout Canvas,
-        headTop: Int,
-        squash: Int
+        headX: Int,
+        headTop: Int
     ) {
-        let hx = 20 + squash
-        // The collar wraps around the neck and disappears under the chin in
-        // this three-quarter view. Drawing it before the head lets the chin
-        // cover the far side, so it reads as a band instead of a red shelf.
-        let y = headTop + 10
-        canvas.fill(PixelRect(x: hx + 2, y: y, width: 4, height: 1), color: collar)
-        canvas.fill(PixelRect(x: hx + 3, y: y + 1, width: 4, height: 1), color: collar)
-        canvas.setPixel(hx + 2, y + 1, color: collarDark)
-        canvas.setPixel(hx + 3, y + 2, color: collarDark)
-        canvas.fill(PixelRect(x: hx + 4, y: y + 2, width: 2, height: 2), color: bell)
-        canvas.setPixel(hx + 4, y + 2, color: bellShine)
+        // Tuck the band one row up under the chin. The head covers its centre,
+        // so the collar wraps the neck instead of reading as a red tongue
+        // lying across the chest.
+        let y = headTop + 9
+        canvas.fill(PixelRect(x: headX + 3, y: y, width: 8, height: 1), color: collar)
+        canvas.setPixel(headX + 3, y + 1, color: collarDark)
+        canvas.setPixel(headX + 10, y + 1, color: collarDark)
+        canvas.fill(PixelRect(x: headX + 6, y: y + 1, width: 2, height: 2), color: bell)
+        canvas.setPixel(headX + 6, y + 1, color: bellShine)
     }
 
     // MARK: - Front-facing sitting parts
@@ -671,11 +690,21 @@ public enum CatSprite {
         canvas.fill(PixelRect(x: hx + 6, y: top + 1, width: 1, height: 2), color: stripe)
         canvas.fill(PixelRect(x: hx + 8, y: top + 1, width: 1, height: 2), color: stripe)
 
+        if morphology == .dog {
+            // Shiba eyebrow dots and wider cream cheeks.
+            canvas.setPixel(hx + 2, top + 1, color: cream)
+            canvas.setPixel(hx + 8, top + 1, color: cream)
+            canvas.setPixel(hx + 2, top + 6, color: cream)
+            canvas.setPixel(hx + 10, top + 6, color: cream)
+        }
+
         drawEyes(&canvas, eyes: eyes, headX: hx, top: top)
 
-        // Cream muzzle, pink nose, tiny mouth or a wide waking yawn.
+        // Cream muzzle, dark dog nose or pink cat nose, tiny mouth or a wide
+        // waking yawn.
         canvas.fillEllipse(in: PixelRect(x: hx + 4, y: top + 5, width: 6, height: 3), color: cream)
-        canvas.fill(PixelRect(x: hx + 6, y: top + 5, width: 2, height: 1), color: pink)
+        let nose = morphology == .dog ? mouth : pink
+        canvas.fill(PixelRect(x: hx + 6, y: top + 5, width: 2, height: 1), color: nose)
         if yawning {
             canvas.fill(PixelRect(x: hx + 5, y: top + 6, width: 4, height: 2), color: mouth)
             canvas.fill(PixelRect(x: hx + 6, y: top + 7, width: 2, height: 1), color: pink)
@@ -750,7 +779,7 @@ public enum CatSprite {
 
         // Small muzzle and a tiny pink nose, ending above the paw.
         canvas.fillEllipse(in: PixelRect(x: hx + 3, y: top + 3, width: 5, height: 2), color: cream)
-        canvas.fill(PixelRect(x: hx + 4, y: top + 3, width: 2, height: 1), color: pink)
+        canvas.fill(PixelRect(x: hx + 4, y: top + 3, width: 2, height: 1), color: morphology == .dog ? mouth : pink)
         canvas.fill(PixelRect(x: hx + 4, y: top + 4, width: 2, height: 1), color: mouth)
 
         // A paw tucked under the chin on the ground row.
@@ -762,13 +791,12 @@ public enum CatSprite {
         canvas.setPixel(hx + 9, top + 3, color: blush)
     }
 
-    private static func drawCollar(_ canvas: inout Canvas, top: Int, lean: Int) {
-        let hx = 11 + lean
-        canvas.fill(PixelRect(x: hx + 3, y: top + 10, width: 8, height: 1), color: collar)
-        canvas.fill(PixelRect(x: hx + 6, y: top + 11, width: 2, height: 2), color: bell)
-        canvas.setPixel(hx + 6, top + 11, color: bellShine)
-        canvas.setPixel(hx + 3, top + 11, color: collarDark)
-        canvas.setPixel(hx + 10, top + 11, color: collarDark)
+    private static func drawCollar(_ canvas: inout Canvas, headX: Int, top: Int) {
+        canvas.fill(PixelRect(x: headX + 3, y: top + 10, width: 8, height: 1), color: collar)
+        canvas.fill(PixelRect(x: headX + 6, y: top + 11, width: 2, height: 2), color: bell)
+        canvas.setPixel(headX + 6, top + 11, color: bellShine)
+        canvas.setPixel(headX + 3, top + 11, color: collarDark)
+        canvas.setPixel(headX + 10, top + 11, color: collarDark)
     }
 
     /// Draws a one-pixel tail with a two-pixel base, a cream tip, and a couple
@@ -794,26 +822,34 @@ public enum CatSprite {
                 let t = Double(step) / Double(steps)
                 let x = start.0 + Int((Double(dx) * t).rounded())
                 let y = start.1 + Int((Double(dy) * t).rounded())
-                path.append((x: x + (index > 0 ? sway : 0), y: y, segment: index))
+                path.append((x: x, y: y, segment: index))
             }
         }
         path.append((
-            x: points[points.count - 1].0 + sway,
+            x: points[points.count - 1].0,
             y: points[points.count - 1].1,
             segment: points.count - 2
         ))
 
-        for point in path {
-            canvas.setPixel(point.x, point.y, color: fur)
+        // The base stays planted while the tip carries the full sway; a rigid
+        // shifted tail was part of why the walk read as a sliding sticker.
+        func swayedX(_ point: (x: Int, y: Int, segment: Int), at index: Int) -> Int {
+            let factor = Double(index) / Double(max(1, path.count - 1))
+            return point.x + Int((Double(sway) * factor).rounded())
+        }
+
+        for (index, point) in path.enumerated() {
+            let x = swayedX(point, at: index)
+            canvas.setPixel(x, point.y, color: fur)
             if point.segment == 0 || thick {
-                canvas.setPixel(point.x + 1, point.y, color: fur)
+                canvas.setPixel(x + 1, point.y, color: fur)
             }
         }
         for index in rings where index < path.count {
-            canvas.setPixel(path[index].x, path[index].y, color: stripe)
+            canvas.setPixel(swayedX(path[index], at: index), path[index].y, color: stripe)
         }
-        for point in path.suffix(2) {
-            canvas.setPixel(point.x, point.y, color: cream)
+        for (index, point) in path.enumerated().suffix(2) {
+            canvas.setPixel(swayedX(point, at: index), point.y, color: cream)
         }
     }
 

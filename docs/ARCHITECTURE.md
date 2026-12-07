@@ -39,7 +39,7 @@ One frame is described by three values:
 | Type | Fields | Owned by |
 | --- | --- | --- |
 | `SceneState` | `catX`, `catPose`, `particles` | `PetBrain` |
-| `SceneOptions` | `width`, `hour`, `time`, `showEscapeKey`, `escapePressed` | `StageView` |
+| `SceneOptions` | `width`, `hour`, `time`, `showEscapeKey`, `escapePressed`, `canopyShake` | `StageView` |
 | `WorldSelection` | `scene`, `character` | `StageView`, persisted by `StateStore` |
 
 `WorldRenderer.render(state:options:selection:)` returns a `Canvas` of
@@ -72,7 +72,7 @@ shadow, dust, and touch targets stay consistent across packs.
 6. **Scene pre-cat ambience** — birds, butterflies, bees, koi, gulls, foam.
 7. **Shared shadow** — under the cat, following `catX`.
 8. **Shared cat** — `PetSprite` with the selected companion.
-9. **Scene post-cat ambience** — petals, leaves, snow, spray.
+9. **Scene post-cat ambience** — petals, leaves, snow, spray, canopy burst.
 10. **Shared particles** — hearts and Zzz.
 11. **Scene foreground** — blades, flowers, litter, foam, pebbles.
 12. **Shared Escape key** — optional, left edge.
@@ -146,15 +146,38 @@ to recognizers but not the view. A flag prevents double handling.
 
 | Gesture | Rule |
 | --- | --- |
+| Touch in the left 52 px | Escape, if the keycap is visible; 0.4 s debounce |
 | Touch begins within 18 px of `brain.x` | Pet; +4 % happiness, 0.24 s cooldown |
+| Touch begins on a canopy | Shake the tree; 0.28 s re-trigger cooldown |
 | Touch begins elsewhere | Walk to the point at 46 px/s |
 | Drag while petting | Keep petting within 22 px, otherwise chase |
 | Drag while calling | Follow at 150 px/s, stop 8 px short |
-| Touch in the left 52 px | Escape, if the keycap is visible; 0.4 s debounce |
+| Drag while shaking | Shake again while still on the canopy |
+
+Priority is Escape > cat > canopy > ground. A canopy never takes a touch that
+belongs to the cat or the Escape key.
 
 The brain clamps the cat to a 70–586 px roam range on a 620 px bar. Calling
 and chasing use separate speeds and accelerations so a tap feels relaxed and
 a drag feels responsive.
+
+### Tree shake
+
+`StageView` stores `treeShakeStart` on `PetBrain.animationTime` and advances a
+seed on each accepted tap. It passes `CanopyShake(age:seed:)` through
+`SceneOptions`; `WorldRenderer` and the scene painters stay pure. The shake
+expires after 2.4 s, and the 0.28 s cooldown caps a drag.
+
+`WorldRenderer.canopyHitRegion(for:width:)` returns the horizontal span of a
+scene's canopy, or `nil` when the scene has no interactive hero. Cherry
+computes it from the tree's x fraction and canvas width; Autumn exposes it
+from its own painter. Snowfall and Seaside return `nil`.
+
+`CanopyBurst` owns the shared swing and burst. The canopy offset is a capped,
+damped sine applied by the scene painter, while the trunk is drawn outside
+it. Burst particles are computed from `(age, seed)` in a fixed 22-iteration
+loop, so no per-frame particle list exists and two renders at the same age
+match exactly.
 
 ---
 
@@ -260,12 +283,15 @@ surface in one file with runtime checks is the mitigation.
 `PetBrain` is a pure struct with a `tick(deltaTime:width:isNight:)` method.
 It owns position, velocity, facing, mood, walk phase, happiness, pet count,
 particles, and animation time. The public interactions are `pet(toward:)`,
-`walk(to:)`, `follow(toward:)`, and `greet()`.
+`walk(to:)`, `follow(toward:)`, `notice(toward:)`, and `greet()`.
 
 Moods are `idle`, `walking`, `sitting`, `sleeping`, and `happy`. The cat
 wanders on its own, sits after roughly 20 s without interaction, sleeps after
 roughly 80 s, and sleeps sooner at night. Petting wakes it. A pet cooldown of
-0.24 s stops a drag from generating dozens of hearts per second.
+0.24 s stops a drag from generating dozens of hearts per second. A tree shake
+uses `notice(toward:)`, which wakes the cat, resets the sit/sleep timer,
+starts a 0.24 s ear flick, and turns it toward the tree unless it is already
+walking; it deliberately does not change the destination.
 
 `CatPose` is the render-facing snapshot: position phase, facing, mood,
 walk phase, blink, ear flick, yawn, turn, and tail phase. `StageView` passes
@@ -276,12 +302,15 @@ brain.
 
 ## 9. Testing and snapshots
 
-`make test` runs 77 Swift Testing cases in 9 suites. The suites cover:
+`make test` runs 85 Swift Testing cases in 10 suites. The suites cover:
 
 - `RGB`, `Canvas`, `Palette`, and pixel-font primitives.
 - `CatSprite` poses, silhouette, and companion differentiation.
 - `PetBrain` transitions, happiness, sleep, particles, and input.
 - `WorldRenderer` composition, geometry, day/night, and escape region.
+- Canopy shake: sway cap and decay, burst visibility and expiry, seed
+  determinism, hit regions at 96–1000 px, Escape clearance, the sleeping-cat
+  wake, and a walking cat keeping its path.
 - Scene packs: distinctness, opacity, widths, full 4 × 4 day/night matrix,
   companion isolation, catalogue metadata, selection codable/fallbacks,
   crossfade endpoints, caption timing, and drawing.
@@ -292,6 +321,7 @@ brain.
 - day, dusk, night, sleeping, petting, walking, sitting;
 - one full-width review per scene;
 - a halfway crossfade frame and a caption frame;
+- four-phase shake sheets for Cherry Meadow and Autumn Hollow;
 - 4 × 4 day and night matrices;
 - the exact 140 × 30 menu previews for all 16 pairs;
 - sitting companion sprites at 3×.
@@ -333,7 +363,10 @@ work.
 | Scene names, taglines, accents, palette grade | `Scenes/SceneCatalog.swift` |
 | Cat rig and morphology | `CatSprite.swift` |
 | Companion coats and accessories | `Characters/PetCatalog.swift`, `PetSprite.swift` |
-| Behaviour and happiness | `PetBrain.swift` |
+| Behaviour, mood, and shake reaction | `PetBrain.swift` |
+| Canopy swing, burst, and palette | `Scenes/CanopyShake.swift` |
+| Canopy hit region | `WorldRenderer.swift`, `Scenes/AutumnHollow.swift` |
+| Shake clock, cooldown, touch priority | `StageView.swift` |
 | Switch timing and caption placement | `StageView.swift`, `Scenes/SceneCaption.swift` |
 | Menu structure and previews | `MenuBarController.swift` |
 | State schema and migration | `StateStore.swift`, `SceneCatalog.swift` |

@@ -4,6 +4,55 @@ All notable changes to TouchPet are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-07
+
+*Shake the Tree.*
+
+### Added
+
+- **Tree shake in Cherry Meadow and Autumn Hollow.** Tap or drag a canopy to
+  start a short, damped branch sway and a capped burst of blossom petals or
+  maple leaves. Dragging across the canopy re-triggers at most every 0.28 s.
+- **A cat reaction that respects the cat.** A shake wakes a sleeping cat,
+  flicks an ear, and turns it toward the tree if it is not already walking.
+  It never abandons a call or a chase, and a touch on the cat still wins over
+  the tree.
+- **`CanopyShake` and `CanopyBurst`** in `TouchPetKit`: age, seed, strength,
+  the sway envelope, and an analytic burst pass through
+  `SceneOptions.canopyShake`. There is no retained particle buffer, and two
+  frames at the same age are identical.
+- **Review assets and tests:** four-phase Cherry and Autumn shake sheets
+  (`docs/media/15-cherry-shake.png`, `16-autumn-shake.png`), a 16-column
+  companions-by-pose sheet (`docs/media/17-pet-poses.png`), and a ten-case
+  canopy-shake suite.
+
+### Changed
+
+- Touch priority is now Escape > cat > tree canopy > ground. The renderer
+  exposes each scene's canopy hit region so narrow and wide layouts stay
+  aligned with the art.
+- `PetBrain` gains `notice(toward:)`, which wakes the cat and flicks an ear
+  without changing its destination.
+- **Standing and walking share the sitting face.** The head is front-facing
+  and oversized, sits over the chest instead of hanging off the front, and
+  uses smaller triangular ears and a collar tucked under the chin. The body
+  is shorter and rounder, with the cream chest separated from the muzzle.
+- **The gait is a diagonal trot at every speed.** The head stays level while
+  the body bobs between diagonal contacts, and paws swing forward through the
+  air and backward while planted.
+- **Companion face detail:** Miso's calico patches follow the rig's head and
+  body anchors, with an orange far ear and brow, a black near ear, and a
+  cheek patch that stays clear of the eyes and muzzle. Biscuit's brows,
+  cheeks, nose, and bandana are aligned to the new head; Pip and Mochi keep
+  their tuxedo and tabby markings.
+- The version is now 0.3.0 (build 3).
+
+### Performance
+
+The idle frame cost is unchanged at 0.080–0.132 ms per scene. An active shake
+adds one fixed 22-particle loop and a ±2 px canopy offset; no new buffers are
+retained. The scene budget, 30 fps cadence, and memory footprint are unchanged.
+
 ## [0.2.0] — 2026-12-07
 
 *Living World.*

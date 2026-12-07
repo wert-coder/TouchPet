@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M0–M7 complete · v0.2.0 released · **Version:** 0.2.0
+**Status:** M0–M8 complete · v0.2.0 and v0.3.0 released · **Version:** 0.3.0
 
 ---
 
@@ -41,6 +41,7 @@ Minimum macOS 13 (Ventura).
 | Drag across the cat | Continuous petting |
 | Tap the ground | Cat trots to that spot |
 | Drag along the bar | Cat chases your finger |
+| Tap or drag a tree canopy | The tree shakes, petals or leaves fall, and the cat notices |
 | Tap the optional `esc` keycap | Sends a real Escape key press (off by default when the Mac has a physical Esc) |
 | Leave it alone | Sits (~20 s), then curls up and sleeps (~80 s) with drifting Zzz |
 | Come back after hours | Greeting hearts and a happier cat |
@@ -57,7 +58,9 @@ drift on a multi-frequency breeze rather than falling in a straight line.
 The 0.2 pass, planned in [ROADMAP.md](ROADMAP.md), rebuilds standing and
 walking as a four-paw side rig so the cat stops reading as a person in a cat
 suit, keeps the front-facing sit, adds depth and ambient life to the meadow,
-then introduces menu-selected scene and companion packs.
+then introduces menu-selected scene and companion packs. The 0.3 pass adds a
+direct tree shake to Cherry Meadow and Autumn Hollow, with a capped petal or
+leaf burst and a small cat reaction.
 
 The menu bar item (🐾) shows happiness, toggles the bar, toggles the Esc key,
 and quits. It also carries the scene and companion pickers: four places and
@@ -237,6 +240,18 @@ switches smoothly, and survives relaunch within budget.
 **Done when:** a stranger can pick a scene and companion, understand how the
 packs work, and judge the app from the README alone.
 
+### M8 — Shake the tree (v0.3)
+
+- [x] Add `CanopyShake` and a bounded analytic burst shared by scenes
+- [x] Expose Cherry and Autumn canopy targets; leave Snowfall and Seaside inert
+- [x] Add damped ±2 px canopy sway without moving the trunk
+- [x] Add a wake/ear-flick/look reaction that preserves the cat's path
+- [x] Wire Escape > cat > canopy > ground priority with a 0.28 s cooldown
+- [x] Shake tests, four-phase review sheets, docs, and 0.3.0 release
+
+**Done when:** a tap or drag visibly shakes the canopy, releases a readable
+burst, and makes the cat notice without pulling it off a call or chase.
+
 ---
 
 ## 5. Risks and mitigations
@@ -250,6 +265,7 @@ packs work, and judge the app from the README alone.
 | Item clipped by the Control Strip | Keep the left 66 pt clear of the Esc key and the right 34 pt clear of the rounded end |
 | OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
 | Battery | 30 fps canvas measured at ~3 % CPU and a 13 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
+| Tree tap steals a call or pet | Fixed priority Escape > cat > canopy > ground; canopy has a 0.28 s cooldown |
 
 ## 6. Decisions (ADR-lite)
 

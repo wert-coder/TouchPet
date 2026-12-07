@@ -85,9 +85,9 @@ Night keeps the same silhouettes and adds each scene's own light:
 
 | Companion | Species and silhouette | Coat and accessory | Gait |
 | --- | --- | --- | --- |
-| **Mochi** | Ginger kitten, round head | Orange tabby, cream chest, red collar and gold bell | Light four-beat walk |
+| **Mochi** | Ginger kitten, round head | Orange tabby, cream chest, red collar and gold bell | Light diagonal trot |
 | **Pip** | Tuxedo cat, sleek | Black with white bib and socks, teal collar, gold eyes | Smooth trot |
-| **Miso** | Calico cat, fluffy | White base, orange and black patches, pink collar, plume tail | Soft walk |
+| **Miso** | Calico cat, fluffy | White base, orange and black patches, pink collar, plume tail | Soft trot |
 | **Biscuit** | Shiba Inu puppy | Cream and orange, curled tail, red bandana | Bouncy trot |
 
 | Mochi | Pip | Miso | Biscuit |
@@ -139,7 +139,10 @@ scene/companion pair, and never enter the frame loop.
 4. Dispatch the new case in `WorldRenderer.render`: backdrop, ground,
    post-cat ambience, and foreground. The shared sky, sun/moon, stars, cat,
    shadow, particles, and Escape key stay shared.
-5. Run `make test` and `make snapshots`. The catalogue drives the tests, the
+5. If the hero prop can be shaken, expose its horizontal footprint through
+   `WorldRenderer.canopyHitRegion(for:width:)` and draw a burst with
+   `CanopyBurst`; Cherry and Autumn are the reference implementations.
+6. Run `make test` and `make snapshots`. The catalogue drives the tests, the
    menu previews, and both pack sheets automatically. Review at 1× and 2×;
    the 140 px preview is the narrowest target.
 
@@ -175,6 +178,9 @@ AppKit code.
 | `media/12-packs-day.png` | 4 × 4 day matrix |
 | `media/13-packs-night.png` | 4 × 4 night matrix |
 | `media/14-caption.png` | Switch caption at full opacity |
+| `media/15-cherry-shake.png` | Four phases of a Cherry Meadow shake |
+| `media/16-autumn-shake.png` | Four phases of an Autumn Hollow shake |
+| `media/17-pet-poses.png` | All four companions across idle, eight walk phases, sit, sleep, happy, and four run phases |
 | `media/packs/` | The exact 140 × 30 menu previews |
 | `media/characters/` | Sitting companion sprites at 3× |
 
