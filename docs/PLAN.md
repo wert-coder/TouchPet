@@ -4,7 +4,7 @@ A tiny pixel cat that lives on the MacBook Pro Touch Bar. It wanders a
 meadow that follows the real clock (day, dusk, night with fireflies), reacts
 to touch, and keeps you company while you work.
 
-**Status:** M5 and M6 complete · M7 release polish next · **Version:** 0.1.0
+**Status:** M0–M7 complete · v0.2.0 released · **Version:** 0.2.0
 
 ---
 
@@ -228,11 +228,11 @@ switches smoothly, and survives relaunch within budget.
 
 ### M7 — Release polish (v0.2)
 
-- [ ] README with the scene/companion gallery and selector instructions
-- [ ] ARCHITECTURE and DESIGN docs
-- [ ] CHANGELOG 0.2.0 and CONTRIBUTING
-- [ ] Final naming, warnings, and dead-code pass
-- [ ] 0.2.0 tag and release notes
+- [x] README with the scene/companion gallery and selector instructions
+- [x] ARCHITECTURE and DESIGN docs
+- [x] CHANGELOG 0.2.0 and CONTRIBUTING
+- [x] Final naming, warnings, and dead-code pass
+- [x] 0.2.0 tag and release notes
 
 **Done when:** a stranger can pick a scene and companion, understand how the
 packs work, and judge the app from the README alone.
@@ -249,7 +249,7 @@ packs work, and judge the app from the README alone.
 | Control Strip disappears or resets | Re-assert presence on launch, wake, and a 30 s timer |
 | Item clipped by the Control Strip | Keep the left 66 pt clear of the Esc key and the right 34 pt clear of the rounded end |
 | OLED burn-in | Scene animates; no static bright areas; night mode is mostly dark |
-| Battery | 30 fps CPU canvas measured at ~4.5 % CPU and a 13 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
+| Battery | 30 fps canvas measured at ~3 % CPU and a 13 MB physical footprint on the M1 reference machine; the timer stops when the bar is hidden |
 
 ## 6. Decisions (ADR-lite)
 

@@ -1,6 +1,6 @@
 # TouchPet 0.2 — Living World
 
-**Status:** M5 complete · M6 complete · M7 release polish next · target 0.2.0
+**Status:** M5 complete · M6 complete · M7 complete · v0.2.0 released
 
 This roadmap covers the next pass: fixing the cat's silhouette and movement,
 turning the meadow into a layered living place, and adding selectable scene
@@ -129,7 +129,7 @@ the emotional anchor.
 
 ### Composition rules
 
-- Cat roam range is x 66–586. Keep a 26 px bubble around the cat free of tall,
+- Cat roam range is x 70–586. Keep a 26 px bubble around the cat free of tall,
   high-contrast props.
 - Put the pond and fence in the left pocket, the tree and log in the right
   pocket, and leave the centre for the cat and the path.
@@ -370,11 +370,11 @@ switches smoothly, and survives relaunch within budget.
 
 ### M7 — Release polish
 
-- [ ] README with scene/companion gallery and selector instructions.
-- [ ] ARCHITECTURE and DESIGN docs.
-- [ ] CHANGELOG 0.2.0 and CONTRIBUTING.
-- [ ] Final naming, warnings, dead-code pass.
-- [ ] 0.2.0 tag and release notes.
+- [x] README with scene/companion gallery and selector instructions.
+- [x] ARCHITECTURE and DESIGN docs.
+- [x] CHANGELOG 0.2.0 and CONTRIBUTING.
+- [x] Final naming, warnings, dead-code pass.
+- [x] 0.2.0 tag and release notes.
 
 ---
 
@@ -385,7 +385,7 @@ switches smoothly, and survives relaunch within budget.
 | Side-view cat reads as a dog or ferret | Oversized round head, short muzzle, high tail, cat ears; review silhouette at 1× with no colour |
 | Side walk to front sit pops | 0.15 s turn/settle frame, dust puff; keep the sit the user already likes |
 | Meadow becomes cluttered | Composition zones, 26 px cat bubble, contrast budget, 1× review |
-| Scene packs fork the renderer | Shared `ScenePainter` seams and palette keyframes; catalogue additions only |
+| Scene packs fork the renderer | One shared pipeline plus per-scene painters and palette grades; catalogue additions only |
 | Characters become palette swaps | Morphology hooks, distinct ears/tails/accessories/gaits, silhouette test |
 | Performance regresses | Per-scene 20-sample measurement, static-layer cache, budget gate |
 | Menu previews slow opening | Render at menu open, cache per selection, 140 × 30 at 2× only |
