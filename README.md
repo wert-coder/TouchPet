@@ -283,6 +283,10 @@ and Autumn Hollow have shakeable canopies; Snowfall Pines and Seaside Dusk
 keep their hero props non-interactive for now. The Touch Bar mini-game remains
 deliberately parked; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
+See [CHANGELOG.md](CHANGELOG.md) for release history,
+[CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, and
+[SECURITY.md](SECURITY.md) for private reporting.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
