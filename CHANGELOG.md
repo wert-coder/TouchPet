@@ -1,8 +1,9 @@
 # Changelog
 
-All notable changes to TouchPet are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
-[Semantic Versioning](https://semver.org/).
+All notable changes to TouchPet and MochiRun are documented here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
+use [Semantic Versioning](https://semver.org/). The two apps keep separate
+version lines and release tags.
 
 ## [Unreleased]
 
@@ -21,6 +22,53 @@ All notable changes to TouchPet are documented here. The format follows
   phases read as a sequence instead of four near-identical full-width rows.
 - README scene previews each use a different companion, and the companion
   section uses the standing lineup instead of four copies of the sitting pose.
+- `PrivateTouchBar` moved from the TouchPet app into the shared
+  `TouchBarSupport` module, and `SplitMix64` is now a public shared utility.
+  TouchPet's public behaviour is unchanged; its tests still pass against the
+  new module boundary.
+
+## [MochiRun 0.1.0] — 2026-12-07
+
+*Mochi's first run.*
+
+MochiRun is a separate game app with its own version line, bundle, icon, and
+release cadence. TouchPet remains at 0.3.0.
+
+### Added
+
+- **A side-view endless runner for the 620 × 30 Touch Bar strip.** Mochi runs
+  automatically at 30 fps; tap to jump, hold for a higher arc, and swipe down
+  to slide. A 0.13 s jump buffer and a 0.45 s retry grace keep one-thumb play
+  forgiving.
+- **A fair, ramping course.** Rocks, stumps, thorns, paired and triple rocks,
+  and low branches arrive in spaced groups. Speed rises from 110 to 220 px/s
+  over roughly 85 seconds, and every branch must be slid under rather than
+  jumped.
+- **Fish trails and a shield.** Silver fish arcs add 12 points each; a golden
+  fish adds 40 and starts a 7 s shield that absorbs one collision. Shield
+  seconds are shown in the HUD.
+- **Near-miss scoring.** Clearing a ground hazard by 3 px or less awards 25
+  points and a sparkle burst. Aerial obstacles are excluded because sliding
+  under them is mandatory.
+- **A clock-driven cherry meadow.** Dawn, noon, golden hour, dusk, and night
+  palettes, two cloud layers, parallax hills, shrubs, cherry trees, stars,
+  grass, flowers, and a procedural 18 × 13 cat with run, jump, fall, slide,
+  and dead poses.
+- **A real separate app.** Bundle `io.github.wertcoder.mochirun`, version
+  0.1.0, its own `MochiRun.icns`, menu bar cat, Control Strip play button,
+  high score in `UserDefaults`, wake recovery, and a 30 s Control Strip
+  presence re-assertion. No Dock icon or window.
+- **Deterministic docs and tests.** `MochiRun --snapshot` writes eleven
+  review images to `docs/media/mochirun/`; `MochiRun --icons` writes the
+  ten-slot iconset. Twenty-eight new tests cover physics, scoring, spawn
+  fairness, rendering, and art.
+
+### Notes
+
+- Private Touch Bar APIs are required; MochiRun reports missing symbols at
+  launch and quits instead of crashing. Touch Bar hardware is required.
+- The release build is Apple silicon only, ad-hoc signed, and not notarized.
+  There is no audio, network, telemetry, analytics, or cloud score.
 
 ## [0.3.0] — 2026-12-07
 

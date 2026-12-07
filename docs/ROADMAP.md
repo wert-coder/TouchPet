@@ -460,5 +460,8 @@ Constraints for any future game:
 - Each scene/companion pack should have a small cosmetic hook, not a
   gameplay fork.
 
-**Status:** idea only. Do not open implementation work until v0.3 has been
-released and the field has been quiet for a while.
+**Status:** the first arcade idea shipped as [MochiRun](MOCHIRUN.md) 0.1.0,
+a separate app in this repository rather than a mode inside TouchPet. It
+keeps the same canvas, the no-new-permissions rule, and the 30 fps budget.
+The remaining arcade directions stay parked; TouchPet itself remains a calm
+companion.

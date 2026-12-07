@@ -1,9 +1,11 @@
 # Architecture
 
-TouchPet is a Swift Package with two targets: a pure rendering library and a
-thin AppKit shell. The split is deliberate: nearly all visual and behavioural
-logic is testable off-screen, and the AppKit target is the only code that
-knows about windows, menus, timers, or private frameworks.
+The package ships two apps and three library targets. TouchPet is the calm
+companion; MochiRun is the endless runner. Both use the same pixel canvas and
+the same private Touch Bar adapter, but keep separate simulations, scenes,
+bundles, menus, and state. Nearly all visual and behavioural logic is testable
+off-screen; the AppKit targets are the only code that knows about windows,
+menus, timers, or private frameworks.
 
 ```
 ┌──────────────────────────── TouchPet (app) ────────────────────────────┐
@@ -14,23 +16,46 @@ knows about windows, menus, timers, or private frameworks.
 │ StateStore          JSON state                                         │
 │ SnapshotRenderer    documentation and QA images                        │
 │ IconWriter          iconutil slot export                               │
-│ PrivateTouchBar     the only private-API surface                        │
 └───────────────────────────────┬────────────────────────────────────────┘
                                 │ imports
 ┌───────────────────────────────▼────────────────────────────────────────┐
 │ TouchPetKit (library, no AppKit)                                       │
-│ RGB, Canvas, PixelFont, Randomness                                     │
+│ RGB, Canvas, PixelFont, SplitMix64                                     │
 │ Palette, WorldRenderer, Scenes/                                        │
 │ Logo (app mark and wordmark)                                           │
 │ CatSprite, PetSprite, PetCatalog                                       │
 │ PetBrain, Particle                                                     │
 └────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────── MochiRun (app) ────────────────────────────┐
+│ AppDelegate   Touch Bar presentation, Control Strip tray, wake         │
+│ StageView     30 fps loop, taps/swipes, best-score commit              │
+│ MenuBarController   status cat, run state, reset, about, quit          │
+│ Store               one high score in UserDefaults                     │
+│ SnapshotRenderer    composed game frames and sheets                    │
+│ IconWriter          iconset slot export                                │
+└───────────────────────────────┬────────────────────────────────────────┘
+                                │ imports
+┌───────────────────────────────▼────────────────────────────────────────┐
+│ MochiRunKit (library, no AppKit)                                       │
+│ RunnerGame, RunnerTuning, RunnerRenderer                               │
+│ MochiRunnerSprite, MochiRunIcon                                        │
+│ TouchPetKit (canvas, palette, font, random)                            │
+└────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────── TouchBarSupport (shared) ──────────────────────┐
+│ PrivateTouchBar   the only private-API surface                         │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
-`TouchPetKit` imports Foundation and CoreGraphics only. It does not read the
-clock, the environment, or the filesystem. Callers pass the hour, animation
-time, width, cat state, and selection into the renderer. That is what makes
-snapshot renders and unit tests deterministic.
+Neither kit imports AppKit, and neither reads the clock, the environment, or
+the filesystem. Callers pass the hour, animation time, width, and game or cat
+state into the renderers. That is what makes snapshot renders and unit tests
+deterministic.
+
+`TouchBarSupport` is imported by both app targets. It owns the `dlopen` /
+`dlsym` symbol table, presentation, dismissal, Control Strip tray items,
+presence re-assertion, and the missing-symbol gate.
 
 ---
 
@@ -272,8 +297,9 @@ Recovery is explicit:
 - Wake, screen-wake, and session-active notifications re-present the bar
   after a 2 s delay if it was visible.
 - `Hide from Touch Bar` minimizes; `Show on Touch Bar` presents again.
-- The paw button in the Control Strip pets the cat when the bar is visible,
-  and presents it when hidden.
+- TouchPet's Control Strip paw pets the cat when the bar is visible and
+  presents it when hidden. MochiRun's Control Strip cat is a play button: it
+  presents the game and starts a fresh run.
 
 This is inherently fragile across macOS releases. Keeping the entire private
 surface in one file with runtime checks is the mitigation.
@@ -304,7 +330,8 @@ brain.
 
 ## 9. Testing and snapshots
 
-`make test` runs 88 Swift Testing cases in 11 suites. The suites cover:
+`make test` runs 116 Swift Testing cases in 14 suites: 88 TouchPet cases in
+11 suites and 28 MochiRun cases in 3 suites. The TouchPet suites cover:
 
 - `RGB`, `Canvas`, `Palette`, and pixel-font primitives.
 - `CatSprite` poses, silhouette, and companion differentiation.
@@ -328,6 +355,11 @@ brain.
 - the exact 140 × 30 menu previews for all 16 pairs;
 - sitting companion sprites at 3× and a standing companion lineup;
 - the app mark and README wordmark.
+
+MochiRun's `--snapshot docs/media/mochirun` writes eleven game images: ready,
+running, jump, slide, dusk, night, game over, new best, a hazard sheet, a pose
+sheet, and the app icon. Its scenes are composed with fixed obstacles and fish
+rather than left to a random spawner.
 
 Snapshots are the visual regression tool. The rule is review at 1× first; if
 a scene or pose does not read at 1×, it is not done.
@@ -356,7 +388,69 @@ background work.
 
 ---
 
-## 11. Where to change what
+## 11. MochiRun
+
+MochiRun reuses the canvas, palette, font, random generator, and Touch Bar
+adapter, but not TouchPet's world or brain. Its library target contains four
+pieces:
+
+| Type | Responsibility |
+| --- | --- |
+| `RunnerGame` | whole simulation: phases, physics, spawner, obstacles, fish, shield, scoring, particles, deterministic RNG |
+| `RunnerRenderer` | one `Canvas` per frame: sky, parallax, course, cat, HUD, overlays |
+| `MochiRunnerSprite` | 18 × 13 run, jump, fall, slide, and dead poses |
+| `MochiRunIcon` | 32 × 32 app mark and ten `iconutil` slots |
+
+`RunnerGame` is a `Sendable` value type with no clock and no AppKit. A caller
+advances it with `update(deltaTime:)`; inputs are `pressJump`, `releaseJump`,
+`pressSlide`, and `releaseSlide`. That is what lets a unit test replay a run
+exactly and lets the snapshot tool compose a frame without an autopilot.
+`RunnerTuning` collects every feel constant: ground row 25, cat X 86, speed
+110–220, acceleration 1.3, jump speed 62, hold gravity 172, fall gravity 300,
+slide 0.55 s, shield 7 s, and a 0.13 s jump buffer. The full hold jump peaks
+at about 11 px, so the 13 px sprite stays inside the 30 px bar.
+
+The spawner fills a horizon ahead of the camera. Patterns are rocks, stumps,
+thorns, paired and triple rocks, branches, rock-then-branch, branch-with-fish,
+and breathers. After each pattern it advances by
+`max(trailEnd, maxX) + speed × gap + 16`, where `gap` starts around one to
+1.6 seconds and tightens with elapsed time. Fish trails start just after a
+hazard and arc through three to five samples. A golden fish is scheduled every
+520–820 px and grants the shield.
+
+`RunnerRenderer.render(game:width:hour:time:best:newBest:)` is pure. It reads
+the hour for the palette, the animation time for twinkle and blink, and the
+game for everything else. It draws the day/night sky, stars, sun or moon,
+clouds, hills, shrubs, cherry trees, ground detail, obstacles, fish, the cat,
+shield ring, particles, HUD, and ready/game-over panels.
+
+The app shell mirrors TouchPet's recovery behaviour. `MochiRunStageView` runs
+the 30 fps timer and translates direct touches (with click/pan fallbacks) into
+jump, slide, start, and retry. It commits a new best once per run on the
+dead transition. `MochiRunAppDelegate` presents the bar, installs the Control
+Strip play button, re-asserts presence every 30 s, and re-presents after wake.
+`MochiRunStore` persists one integer in `UserDefaults`; there is no state file.
+
+### Where to change MochiRun
+
+| Change | File |
+| --- | --- |
+| Speed, gravity, jump, slide, shield, restart grace | `RunnerGame.swift` (`RunnerTuning`) |
+| Spawn patterns, gaps, fish trails, golden cadence | `RunnerGame.swift` |
+| Collision boxes, near-miss gap, score formula | `RunnerGame.swift` |
+| Background layers, HUD, panels | `RunnerRenderer.swift` |
+| Cat poses and animation | `MochiRunnerSprite.swift` |
+| App icon and iconset | `MochiRunIcon.swift` |
+| Touch handling and 30 fps loop | `MochiRunStageView.swift` |
+| Presentation, tray, wake recovery, menu | `MochiRunAppDelegate.swift` |
+| High score key | `MochiRunStore.swift`, `MochiRunInfo.swift` |
+| Snapshot scenes | `MochiRunSnapshotRenderer.swift` |
+
+MochiRun's player-facing guide is [MOCHIRUN.md](MOCHIRUN.md).
+
+---
+
+## 12. Where to change what
 
 | Change | File |
 | --- | --- |
@@ -373,7 +467,7 @@ background work.
 | Switch timing and caption placement | `StageView.swift`, `Scenes/SceneCaption.swift` |
 | Menu structure and previews | `MenuBarController.swift` |
 | State schema and migration | `StateStore.swift`, `SceneCatalog.swift` |
-| Touch Bar private calls | `PrivateTouchBar.swift` |
+| Touch Bar private calls | `Sources/TouchBarSupport/PrivateTouchBar.swift` |
 | Review images | `SnapshotRenderer.swift` |
 | App icon and wordmark | `Logo.swift`, `IconWriter.swift` |
 

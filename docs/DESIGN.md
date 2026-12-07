@@ -328,8 +328,9 @@ tooltip, no HUD.
 - **No asset pipeline.** All art, including the app icon, is code. This keeps
   the bundle under 1 MB and every frame deterministic.
 
-The Touch Bar mini-game remains parked, and Snowfall and Seaside have no
-shakeable hero yet; both are documented in [ROADMAP.md](ROADMAP.md).
+MochiRun ships as a separate game app in the same repository, so TouchPet's
+strip stays free of game UI. Snowfall and Seaside still have no shakeable hero;
+both are documented in [ROADMAP.md](ROADMAP.md).
 
 ---
 

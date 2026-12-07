@@ -26,6 +26,10 @@ Columns: Mochi, Pip, Miso, Biscuit.*
 > It has nothing to display on Macs without a Touch Bar. No App Store, no
 > network, no telemetry, no third-party runtime.
 
+> **Also in this repository:** [MochiRun](docs/MOCHIRUN.md), a separate Touch
+> Bar endless runner starring Mochi. It has its own app bundle, icon, menu,
+> and high score, and it never changes TouchPet's calm scene.
+
 ---
 
 ## Features
@@ -171,20 +175,56 @@ tail, and leg length. The
 
 ---
 
+## MochiRun
+
+![MochiRun](docs/media/mochirun/02-running.png)
+
+MochiRun is the other app in the repository: an endless runner for the same
+620 × 30 strip. Tap to jump, hold for a higher arc, and swipe down to slide
+under branches. Fish trails feed the score, a golden fish grants a short
+shield, and tight jumps pay near-miss bonuses. The meadow follows the clock,
+the course ramps from 110 to 220 px/s, and the best score is saved locally.
+
+```sh
+make mochirun-app
+open build/MochiRun.app
+```
+
+It is a separate menu bar app (`io.github.wertcoder.mochirun`) with no Dock
+icon, so it can sit next to TouchPet. Both share the same pixel canvas and
+Touch Bar adapter, but neither forks the other's loop.
+
+Read [docs/MOCHIRUN.md](docs/MOCHIRUN.md) for controls, scoring, the full
+architecture, and the snapshot set.
+
+---
+
 ## How it works
 
-TouchPet is split into a pure rendering library and a thin AppKit shell:
+Each app is a thin AppKit shell over a pure rendering and simulation library,
+with the pixel and Touch Bar plumbing shared:
 
 ```
-TouchPetKit                         TouchPet (app)
-  RGB, Canvas, PixelFont              AppDelegate, PrivateTouchBar
+TouchPetKit (shared)                TouchPet (app)
+  RGB, Canvas, PixelFont              AppDelegate
   Palette, WorldRenderer              StageView (30 fps loop, touches)
   Scenes/ (catalogue + painters)      MenuBarController
   CanopyShake                         EscapeKeySender
   CatSprite, PetSprite, PetCatalog    StateStore
   PetBrain, Particle                  SnapshotRenderer
   Logo (app mark and wordmark)        IconWriter
+
+TouchBarSupport (shared)            MochiRunKit + MochiRun (game)
+  PrivateTouchBar                     RunnerGame, RunnerRenderer
+                                      MochiRunnerSprite, MochiRunIcon
+                                      StageView, MenuBarController
 ```
+
+`PrivateTouchBar` lives in `TouchBarSupport` and is the only place that calls
+private `DFRFoundation` symbols; both apps import it. `TouchPetKit` supplies
+the pixel canvas, palette, font, and deterministic random generator to both
+renderers. The two apps keep separate simulations, scenes, bundles, icons,
+menus, and state.
 
 `WorldRenderer.render` composes a frame from one shared pipeline: sky,
 sun/moon, stars, clouds, scene backdrop, ground, cat, particles, scene
@@ -194,14 +234,15 @@ gait. Neither forks the frame loop. A shake is a `CanopyShake(age:seed:)` on
 `SceneOptions`; the renderer stays pure, and `StageView` owns the clock, touch
 priority, and cooldown.
 
-The Touch Bar adapter in `PrivateTouchBar.swift` is the only place that calls
-private `DFRFoundation` symbols. They are resolved at runtime; if a macOS
-update removes one, the app reports it at launch instead of crashing.
+The private symbols are resolved at runtime; if a macOS update removes one,
+the app reports it at launch instead of crashing.
 
 More detail:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — modules, render loop,
   Touch Bar adapter, selection, persistence, testing.
+- [docs/MOCHIRUN.md](docs/MOCHIRUN.md) — the runner's controls, scoring,
+  components, and snapshot set.
 - [docs/DESIGN.md](docs/DESIGN.md) — art direction, palette, composition,
   cat rig, motion rules.
 - [docs/PACKS.md](docs/PACKS.md) — the full roster, menu UX, performance, and
@@ -231,16 +272,22 @@ no retained per-frame buffers and no scene image assets.
 ## Development
 
 ```sh
-make test        # 88 tests in 11 suites
-make snapshots   # regenerate docs/media/ (1×/2× review images)
-make icon        # regenerate Resources/AppIcon.icns
-make app         # release bundle at build/TouchPet.app
-make run         # build and open
+make test              # 116 tests in 14 suites
+make snapshots         # regenerate docs/media/ (1×/2× review images)
+make icon              # regenerate Resources/AppIcon.icns
+make app               # release bundle at build/TouchPet.app
+make run               # build and open
+
+make mochirun-app      # release bundle at build/MochiRun.app
+make mochirun-run      # build and open the game
+make mochirun-snapshots # regenerate docs/media/mochirun/
+make mochirun-icon     # regenerate Resources/MochiRun.icns
 ```
 
 `TOUCHPET_STAGE_WIDTH=800` overrides the measured Touch Bar width when
-working on another layout. `TouchPet --snapshot DIR` renders the full review
-set without launching the app.
+working on another layout; `MOCHIRUN_STAGE_WIDTH` does the same for the game.
+`TouchPet --snapshot DIR` and `MochiRun --snapshot DIR` render their review
+sets without launching the apps.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout, style, and
 pack checklists.
@@ -294,8 +341,11 @@ log stream --level debug --predicate 'subsystem == "io.github.wertcoder.touchpet
 Version 0.3.0. The scene/companion catalogue, cat rig, meadow, switching,
 persistence, tree shake, tests, and documentation are complete. Cherry Meadow
 and Autumn Hollow have shakeable canopies; Snowfall Pines and Seaside Dusk
-keep their hero props non-interactive for now. The Touch Bar mini-game remains
-deliberately parked; see [docs/ROADMAP.md](docs/ROADMAP.md).
+keep their hero props non-interactive for now.
+
+MochiRun 0.1.0 ships from the same repository as a separate game app. It does
+not replace or alter TouchPet's calm default state; see
+[docs/MOCHIRUN.md](docs/MOCHIRUN.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for release history,
 [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, and

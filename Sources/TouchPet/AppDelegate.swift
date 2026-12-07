@@ -1,5 +1,6 @@
 import AppKit
 import os
+import TouchBarSupport
 import TouchPetKit
 
 extension NSTouchBarItem.Identifier {

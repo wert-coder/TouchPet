@@ -1,7 +1,11 @@
 APP_NAME   := TouchPet
+GAME_NAME  := MochiRun
 BUILD_DIR  := build
 APP_BUNDLE := $(BUILD_DIR)/$(APP_NAME).app
+GAME_BUNDLE := $(BUILD_DIR)/$(GAME_NAME).app
 ICON       := Resources/AppIcon.icns
+GAME_ICON  := Resources/MochiRun.icns
+GAME_PLIST := Resources/MochiRun-Info.plist
 CONFIG     ?= release
 BIN_DIR    := $(shell swift build -c $(CONFIG) --show-bin-path)
 
@@ -13,7 +17,8 @@ ifneq ($(TESTING_PLUGIN),)
 TEST_FLAGS := -Xswiftc -load-plugin-library -Xswiftc $(TESTING_PLUGIN)
 endif
 
-.PHONY: all build app run test snapshots icon install uninstall clean
+.PHONY: all build app run test snapshots icon install uninstall clean \
+	mochirun-app mochirun-run mochirun-snapshots mochirun-icon
 
 all: app
 
@@ -42,6 +47,26 @@ icon: build
 	@"$(BIN_DIR)/$(APP_NAME)" --icons build/AppIcon.iconset
 	@iconutil -c icns build/AppIcon.iconset -o "$(ICON)"
 	@echo "Built $(ICON)"
+
+mochirun-app: build mochirun-icon
+	@rm -rf "$(GAME_BUNDLE)"
+	@mkdir -p "$(GAME_BUNDLE)/Contents/MacOS" "$(GAME_BUNDLE)/Contents/Resources"
+	@cp "$(BIN_DIR)/$(GAME_NAME)" "$(GAME_BUNDLE)/Contents/MacOS/$(GAME_NAME)"
+	@cp "$(GAME_PLIST)" "$(GAME_BUNDLE)/Contents/Info.plist"
+	@cp "$(GAME_ICON)" "$(GAME_BUNDLE)/Contents/Resources/$(GAME_NAME).icns"
+	@codesign --force --sign - "$(GAME_BUNDLE)"
+	@echo "Built $(GAME_BUNDLE)"
+
+mochirun-run: mochirun-app
+	open "$(GAME_BUNDLE)"
+
+mochirun-snapshots: build
+	"$(BIN_DIR)/$(GAME_NAME)" --snapshot docs/media/mochirun
+
+mochirun-icon: build
+	@"$(BIN_DIR)/$(GAME_NAME)" --icons build/MochiRun.iconset
+	@iconutil -c icns build/MochiRun.iconset -o "$(GAME_ICON)"
+	@echo "Built $(GAME_ICON)"
 
 install: app
 	@mkdir -p "$(HOME)/Applications"

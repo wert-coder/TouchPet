@@ -26,5 +26,5 @@ jobs:
       - name: Run tests
         run: swift test
 
-      - name: Build app bundle
-        run: make app
+      - name: Build app bundles
+        run: make app mochirun-app

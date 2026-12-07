@@ -1,7 +1,8 @@
 # Contributing
 
-TouchPet is a small, self-contained Swift project. Contributions are welcome
-if they keep the app calm, local, and cheap to run.
+TouchPet and MochiRun share a small, self-contained Swift package.
+Contributions are welcome if they keep both apps local, quiet, and cheap to
+run.
 
 By participating, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -37,11 +38,15 @@ quit it from the paw menu.
 | --- | --- |
 | `make build` | debug build |
 | `make app` | release build + `.app` bundle + ad-hoc signature |
-| `make run` | build and open the app |
-| `make test` | run the Swift Testing suite |
+| `make run` | build and open TouchPet |
+| `make test` | run both Swift Testing suites |
 | `make snapshots` | regenerate `docs/media/` |
 | `make icon` | regenerate `Resources/AppIcon.icns` |
-| `make install` | copy the bundle to `~/Applications` |
+| `make mochirun-app` | release build + `build/MochiRun.app` |
+| `make mochirun-run` | build and open MochiRun |
+| `make mochirun-snapshots` | regenerate `docs/media/mochirun/` |
+| `make mochirun-icon` | regenerate `Resources/MochiRun.icns` |
+| `make install` | copy the TouchPet bundle to `~/Applications` |
 | `make clean` | remove `.build/` and `build/` |
 
 The test suite must stay green. Snapshots are part of review, not a substitute
@@ -51,12 +56,14 @@ For a different Touch Bar width:
 
 ```sh
 TOUCHPET_STAGE_WIDTH=800 make run
+MOCHIRUN_STAGE_WIDTH=800 make mochirun-run
 ```
 
 For logs:
 
 ```sh
 log stream --level debug --predicate 'subsystem == "io.github.wertcoder.touchpet"'
+log stream --level debug --predicate 'subsystem == "io.github.wertcoder.mochirun"'
 ```
 
 To reset local state while the app is quit:
@@ -71,28 +78,43 @@ rm ~/Library/Application\ Support/TouchPet/state.json
 
 ```
 Sources/TouchPetKit/          pure rendering and behaviour (no AppKit)
-  RGB, Canvas, PixelFont      pixel buffer and primitives
+  RGB, Canvas, PixelFont      pixel buffer, primitives, SplitMix64
   Palette                     time-of-day keyframes
   WorldRenderer               frame composition and Cherry Meadow
   Scenes/                     scene catalogue, painters, caption
   Characters/                 companion catalogue and shared rig
   CatSprite, PetSprite        quadruped rig and morphology
   PetBrain, Particle          state machine and effects
+Sources/MochiRunKit/          pure runner (no AppKit)
+  RunnerGame                  simulation, spawner, scoring
+  RunnerRenderer              frame composition and HUD
+  MochiRunnerSprite           runner poses
+  MochiRunIcon                app mark and iconset
+Sources/TouchBarSupport/      shared private-API adapter
+  PrivateTouchBar             the only private-API surface
 Sources/TouchPet/             AppKit shell
   AppDelegate                 lifecycle, menu wiring, persistence
   StageView                   30 fps loop, touches, crossfade
   MenuBarController           status item and pack pickers
-  PrivateTouchBar             the only private-API surface
   StateStore                  JSON persistence
   SnapshotRenderer            documentation and QA images
   IconWriter                  iconutil slot export
+Sources/MochiRun/             game AppKit shell
+  MochiRunAppDelegate         bar, tray, wake, menu
+  MochiRunStageView           30 fps loop and touches
+  MochiRunMenuBarController   status cat and run menu
+  MochiRunStore               high score
+  MochiRunSnapshotRenderer    composed docs frames
+  MochiRunIconWriter          iconutil slot export
 Tests/TouchPetKitTests/       Swift Testing suites
+Tests/MochiRunKitTests/       runner suites
 docs/                         plans, architecture, design, packs, media
 ```
 
-Dependency rule: `TouchPetKit` must not import AppKit, read the clock, touch
-the filesystem, or use global randomness. The app passes in time, width, and
-state. This is what keeps renders deterministic and tests fast.
+Dependency rule: `TouchPetKit` and `MochiRunKit` must not import AppKit, read
+the clock, touch the filesystem, or use global randomness. The app passes in
+time, width, and state. This is what keeps renders deterministic and tests
+fast. Private API calls belong in `Sources/TouchBarSupport`, never in a kit.
 
 ---
 
@@ -108,8 +130,8 @@ state. This is what keeps renders deterministic and tests fast.
   timing constant deserves a sentence.
 - No force unwraps in app code. No `try!`. No silent `catch`.
 - No new permissions, network calls, analytics, or third-party packages.
-- Keep the private API surface inside `PrivateTouchBar.swift`, resolved at
-  runtime with a clear failure path.
+- Keep the private API surface inside `Sources/TouchBarSupport/PrivateTouchBar.swift`,
+  resolved at runtime with a clear failure path.
 
 Formatting is conventional Swift: four-space indentation, one type per file,
 `MARK` sections for long files. There is no formatter enforced; match the
@@ -195,7 +217,11 @@ first.
 
 ## Release checklist
 
-For a version bump:
+TouchPet and MochiRun have separate versions, tags, bundles, and release
+notes. A single commit may prepare both, but do not bump TouchPet when only
+the game changes.
+
+### TouchPet
 
 1. Update `TouchPetInfo.version`, `CFBundleShortVersionString`, and
    `CFBundleVersion`.
@@ -208,8 +234,20 @@ For a version bump:
 5. Commit, tag `vX.Y.Z`, push the tag, and publish release notes.
 6. Close the milestone issue and update any parked-idea issues.
 
-The app is not notarized and uses private APIs. Release notes should say so
-plainly and point people at building from source.
+### MochiRun
+
+1. Update `MochiRunInfo.version` and `Resources/MochiRun-Info.plist`
+   (`CFBundleShortVersionString` and `CFBundleVersion`).
+2. Add a dated `[MochiRun X.Y.Z]` section to `CHANGELOG.md`.
+3. Run `make test`, `make mochirun-snapshots`, and `make mochirun-app`.
+4. Launch the game and check the bar, jump, hold jump, slide, retry, shield,
+   reset best, hide/show, Control Strip button, and wake recovery.
+5. Commit, tag `mochirun-vX.Y.Z`, push the tag, and publish release notes.
+6. Attach `MochiRun-X.Y.Z-arm64.zip`, built with
+   `ditto -c -k --keepParent build/MochiRun.app build/MochiRun-X.Y.Z-arm64.zip`.
+
+Both apps are ad-hoc signed, not notarized, and use private APIs. Release
+notes should say so plainly and point people at building from source.
 
 ---
 

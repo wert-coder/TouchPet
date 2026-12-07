@@ -9,15 +9,15 @@ import AppKit
 ///   Placement `0` keeps the Control Strip visible; `1` hides it.
 /// - `+[NSTouchBar dismissSystemModalTouchBar:]` restores the normal bar.
 /// - `+[NSTouchBarItem addSystemTrayItem:]` / `removeSystemTrayItem:`
-///   register the paw button in the Control Strip.
+///   register an app's button in the Control Strip.
 /// - `DFRElementSetControlStripPresenceForIdentifier` shows or hides that
 ///   button (also used to recover after sleep or a ControlStrip restart).
 /// - `DFRSystemModalShowsCloseBoxWhenFrontMost` suppresses the system ✕.
 ///
 /// Everything is looked up at runtime. If Apple removes a symbol, the app
 /// reports it at launch instead of crashing.
-enum PrivateTouchBar {
-    static let frameworkPath = "/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation"
+public enum PrivateTouchBar {
+    public static let frameworkPath = "/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation"
 
     private static let framework: UnsafeMutableRawPointer? = dlopen(frameworkPath, RTLD_NOW)
 
@@ -29,7 +29,7 @@ enum PrivateTouchBar {
     private static let removeTraySelector = NSSelectorFromString("removeSystemTrayItem:")
 
     /// Names of the symbols this macOS does not provide. Empty means healthy.
-    static var missingPieces: [String] {
+    public static var missingPieces: [String] {
         var missing: [String] = []
         if class_getClassMethod(NSTouchBar.self, presentSelector) == nil {
             missing.append("NSTouchBar.presentSystemModalTouchBar")
@@ -46,7 +46,7 @@ enum PrivateTouchBar {
         return missing
     }
 
-    static func present(
+    public static func present(
         _ touchBar: NSTouchBar,
         keepControlStrip: Bool,
         trayIdentifier: NSTouchBarItem.Identifier
@@ -64,7 +64,7 @@ enum PrivateTouchBar {
 
     /// Hides the bar but keeps it ready to present again. Falls back to
     /// dismissal if this macOS no longer has the minimize call.
-    static func minimize(_ touchBar: NSTouchBar) {
+    public static func minimize(_ touchBar: NSTouchBar) {
         if class_getClassMethod(NSTouchBar.self, minimizeSelector) != nil {
             callClassMethod(NSTouchBar.self, minimizeSelector, touchBar)
         } else {
@@ -72,25 +72,25 @@ enum PrivateTouchBar {
         }
     }
 
-    static func dismiss(_ touchBar: NSTouchBar) {
+    public static func dismiss(_ touchBar: NSTouchBar) {
         callClassMethod(NSTouchBar.self, dismissSelector, touchBar)
     }
 
-    static func addTrayItem(_ item: NSTouchBarItem) {
+    public static func addTrayItem(_ item: NSTouchBarItem) {
         callClassMethod(NSTouchBarItem.self, addTraySelector, item)
     }
 
-    static func removeTrayItem(_ item: NSTouchBarItem) {
+    public static func removeTrayItem(_ item: NSTouchBarItem) {
         callClassMethod(NSTouchBarItem.self, removeTraySelector, item)
     }
 
-    static func setControlStripPresence(_ identifier: NSTouchBarItem.Identifier, present: Bool) {
+    public static func setControlStripPresence(_ identifier: NSTouchBarItem.Identifier, present: Bool) {
         guard let pointer = symbol("DFRElementSetControlStripPresenceForIdentifier") else { return }
         typealias SetPresence = @convention(c) (CFString, ObjCBool) -> Void
         unsafeBitCast(pointer, to: SetPresence.self)(identifier.rawValue as CFString, ObjCBool(present))
     }
 
-    static func showCloseBoxWhenFrontMost(_ show: Bool) {
+    public static func showCloseBoxWhenFrontMost(_ show: Bool) {
         guard let pointer = symbol("DFRSystemModalShowsCloseBoxWhenFrontMost") else { return }
         typealias ShowCloseBox = @convention(c) (ObjCBool) -> Void
         unsafeBitCast(pointer, to: ShowCloseBox.self)(ObjCBool(show))
