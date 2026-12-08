@@ -42,6 +42,9 @@ final class MochiRunMenuBarController: NSObject, NSMenuDelegate {
         headerItem.isEnabled = false
         bestItem.isEnabled = false
         scoreItem.isEnabled = false
+        // The controller sets item state in `menuNeedsUpdate`; AppKit's
+        // automatic enabling would override it and leave Show/Hide both live.
+        menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(headerItem)
         menu.addItem(bestItem)

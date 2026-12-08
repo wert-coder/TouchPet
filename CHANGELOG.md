@@ -7,6 +7,13 @@ version lines and release tags.
 
 ## [Unreleased]
 
+### Fixed
+
+- **MochiRun's menu now matches the game's state.** Show Touch Bar and Hide
+  Touch Bar are mutually exclusive, and Reset Best Score is disabled when there
+  is no best to clear. AppKit's automatic item enabling was overriding the
+  menu's own state, leaving both visibility commands live.
+
 ### Added
 
 - **An app icon and wordmark generated from the cat rig.** `Logo` renders a
