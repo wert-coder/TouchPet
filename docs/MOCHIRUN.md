@@ -16,8 +16,8 @@ between launches is a local best score.
 
 ## Install
 
-Grab [MochiRun 0.1.1 — Bigger Hazards, Stronger Jumps](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.1),
-download `MochiRun-0.1.1-arm64.zip`, unzip it, and open `MochiRun.app`.
+Grab [MochiRun 0.1.2 — Menu Fix](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.2),
+download `MochiRun-0.1.2-arm64.zip`, unzip it, and open `MochiRun.app`.
 
 To build from source instead:
 
@@ -34,7 +34,7 @@ Or build and launch in one step:
 make mochirun-run
 ```
 
-MochiRun 0.1.1 is Apple silicon only, ad-hoc signed, and not notarized. It
+MochiRun 0.1.2 is Apple silicon only, ad-hoc signed, and not notarized. It
 uses private Touch Bar APIs, so it needs a MacBook Pro with a Touch Bar
 (2016–2022) and macOS 13 or later. There is nothing to render on other Macs.
 Quit from the cat menu in the menu bar; there is no Dock icon to click.

@@ -343,7 +343,7 @@ persistence, tree shake, tests, and documentation are complete. Cherry Meadow
 and Autumn Hollow have shakeable canopies; Snowfall Pines and Seaside Dusk
 keep their hero props non-interactive for now.
 
-MochiRun 0.1.1 ships from the same repository as a separate game app. It does
+MochiRun 0.1.2 ships from the same repository as a separate game app. It does
 not replace or alter TouchPet's calm default state; see
 [docs/MOCHIRUN.md](docs/MOCHIRUN.md).
 

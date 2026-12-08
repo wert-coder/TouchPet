@@ -7,13 +7,6 @@ version lines and release tags.
 
 ## [Unreleased]
 
-### Fixed
-
-- **MochiRun's menu now matches the game's state.** Show Touch Bar and Hide
-  Touch Bar are mutually exclusive, and Reset Best Score is disabled when there
-  is no best to clear. AppKit's automatic item enabling was overriding the
-  menu's own state, leaving both visibility commands live.
-
 ### Added
 
 - **An app icon and wordmark generated from the cat rig.** `Logo` renders a
@@ -33,6 +26,20 @@ version lines and release tags.
   `TouchBarSupport` module, and `SplitMix64` is now a public shared utility.
   TouchPet's public behaviour is unchanged; its tests still pass against the
   new module boundary.
+
+## [MochiRun 0.1.2] — 2026-12-08
+
+*The menu tells the truth.*
+
+### Fixed
+
+- **Show Touch Bar and Hide Touch Bar are mutually exclusive.** AppKit's
+  automatic menu-item enabling was overriding the controller, so both
+  visibility commands stayed live at once.
+- **Reset Best Score disables itself when there is no best to clear.** It also
+  turns off immediately after a reset.
+
+Gameplay, scoring, persistence, and the course are unchanged.
 
 ## [MochiRun 0.1.1] — 2026-12-07
 
