@@ -4,7 +4,7 @@ import Foundation
 /// separate from TouchPet so the two apps can be installed side by side.
 enum MochiRunInfo {
     static let name = "MochiRun"
-    static let version = "0.1.3"
+    static let version = "0.1.4"
     static let bundleIdentifier = "io.github.wertcoder.mochirun"
     static let subsystem = "io.github.wertcoder.mochirun"
     static let bestScoreKey = "mochirun.bestScore"

@@ -61,7 +61,8 @@ from the same pixel-art code as the game.
 The stage uses raw direct touches when macOS provides them and falls back to
 click and pan recognizers. Jumping starts on touch-down, with no wait for the
 gesture to resolve. A downward swipe is recognized after 5 px of travel and
-converts a fresh jump into a slide while the cat is still low.
+always snaps the cat back to the ground in a slide, even if the touch-down jump
+has already risen. That keeps the slide command reliable without delaying taps.
 
 The frame loop renders at 30 fps on a normal run-loop timer, but the simulation
 advances in fixed 1/60 s substeps. The jump arc, collisions, and spawn timing
@@ -84,20 +85,23 @@ space between them, thinning to that floor as speed rises.
 | Rock | 10 × 7 px | Jump |
 | Stump | 9 × 8 px | Jump |
 | Thorn | 10 × 8 px | Jump |
-| Branch | 16 px wide, hangs at rows 13–17 | Slide |
+| Branch | 16 px wide, hangs at rows 11–15 | Slide |
 
 Ground hazards appear alone, in pairs, and in tight triple-rock clusters. The
-branch always hangs low enough that jumping into it is a crash; it must be
-slid under. A 0.13 s jump buffer makes a tap just before touchdown still
-count. A tapped jump peaks at about 10.5 px, and holding reaches just under
-12 px and hangs at the top long enough to clear a triple-rock cluster.
+branch is a true overhang: every jump arc still overlaps it, so it must be slid
+under, never jumped. A 0.13 s jump buffer makes a tap just before touchdown
+still count. A tapped jump peaks at about 10.5 px, and holding reaches just
+under 12 px and hangs at the top long enough to clear a triple-rock cluster.
 
 ### Fish and shields
 
 Fish ride in arcs of three to five, usually after a hazard. Each silver fish
-is worth 12 points. A golden fish is worth 40 and starts a 7 s shield ring;
-the first collision breaks the shield instead of the run and grants one second
-of invulnerability. The ring dims and pulses during its last second.
+is worth 12 points. A golden fish rides above the run lane, so it has to be
+jumped for; it is worth 40 and starts a 7 s shield ring. The first collision
+breaks the shield instead of the run and grants one second of invulnerability.
+Another golden fish cannot refresh an active shield, and golden fish are spaced
+farther apart than the shield lasts, so a single pickup can never chain into
+permanent invincibility. The ring dims and pulses during its last second.
 
 ![Fish arc ahead of a jump](media/mochirun/03-jump.png)
 
@@ -225,14 +229,16 @@ Review at 1× first. If a pose or hazard does not read at 1×, it is not done.
 
 ### Tests
 
-MochiRun contributes 32 Swift Testing cases in 3 suites:
+MochiRun contributes 37 Swift Testing cases in 3 suites:
 
 - **Runner game** — ready/running/dead, start clearance, jump arc and ceiling,
   variable jump height, tapping over the tallest hazard, fixed-step
-  frame-rate independence, a swipe canceling a fresh jump, slide hitbox,
-  branch collision, near misses, rock collision, shield absorption and
-  expiry, fish collection and trails, spawn fairness, distance score, speed
-  ramp, deterministic replay, restart, and obstacle geometry.
+  frame-rate independence, a swipe canceling a fresh or high jump, slide
+  hitbox, branch collision and its unjumpable overhang, near misses, rock
+  collision, shield absorption, expiry, and refresh rules, golden fish
+  collection height and cadence, fish collection and trails, spawn fairness,
+  distance score, speed ramp, deterministic replay, restart, and obstacle
+  geometry.
 - **Runner renderer** — canvas dimensions, day/night, night hazard contrast,
   content, the game-over panel, and the new-best treatment.
 - **Runner art** — pose bounds, run animation and slide silhouette, and the

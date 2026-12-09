@@ -195,7 +195,7 @@ enum MochiRunSnapshotRenderer {
         game.placeObstacle(.branch, screenOffset: 22)
         game.placeFish(y: 19, screenOffset: 62)
         game.placeFish(y: 19, screenOffset: 72)
-        game.placeFish(y: 15, screenOffset: 110, golden: true)
+        game.placeFish(y: RunnerTuning.goldenFishY, screenOffset: 110, golden: true)
         game.pressSlide()
         advance(&game, seconds: 0.18)
         return game
@@ -228,7 +228,7 @@ enum MochiRunSnapshotRenderer {
         game.placeObstacle(.thorn, screenOffset: 190)
         game.placeObstacle(.branch, screenOffset: 260)
         game.placeFish(y: 19, screenOffset: 100)
-        game.placeFish(y: 15, screenOffset: 155, golden: true)
+        game.placeFish(y: RunnerTuning.goldenFishY, screenOffset: 155, golden: true)
         game.placeFish(y: 19, screenOffset: 225)
         return RunnerRenderer.render(
             game: game,

@@ -27,6 +27,24 @@ version lines and release tags.
   TouchPet's public behaviour is unchanged; its tests still pass against the
   new module boundary.
 
+## [MochiRun 0.1.4] — 2026-12-09
+
+*The shield stops chaining, and the branch means slide.*
+
+### Changed
+
+- **Golden fish no longer make the cat immortal.** They now ride above the run
+  lane and must be jumped for, spawn far enough apart that a shield always
+  expires before the next one, and cannot refresh an active shield. The shield
+  still absorbs one hit and grants one second of invulnerability.
+- **The branch is now a true slide obstacle.** Its overhang sits two pixels
+  higher, so every jump arc collides with it while the low gap stays clear for
+  a slide. A downward swipe now always snaps the cat into the slide, even if
+  the touch-down jump is already high, so a natural swipe cannot arrive too
+  late.
+
+Scoring, flight, TouchPet, and the rest of the course are unchanged.
+
 ## [MochiRun 0.1.3] — 2026-12-09
 
 *Snap on touch-down, hang at the top, and stay visible after dark.*

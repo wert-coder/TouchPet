@@ -109,6 +109,22 @@ struct RunnerGameTests {
         #expect(!game.player.sliding)
     }
 
+    @Test("a swipe still becomes a slide at the top of a jump")
+    func lateSwipeSlides() {
+        var game = RunnerGame(width: 620, seed: 10)
+        game.start()
+        game.pressJump()
+        advance(&game, seconds: 0.25)
+        #expect(game.player.y > 8)
+        #expect(!game.player.grounded)
+
+        // Even a natural, slower swipe must win over the touch-down jump.
+        game.pressSlide()
+        #expect(game.player.grounded)
+        #expect(game.player.sliding)
+        #expect(game.player.y == 0)
+    }
+
     @Test("a downward swipe cancels a fresh jump into a slide")
     func swipeCancelsFreshJump() {
         var game = RunnerGame(width: 620, seed: 9)
@@ -171,6 +187,21 @@ struct RunnerGameTests {
         advance(&sliding, seconds: 0.4)
         #expect(sliding.phase == .running)
         #expect(sliding.nearMisses == 0)
+    }
+
+    @Test("no jump clears a branch; the overhang must be slid under")
+    func branchCannotBeJumped() {
+        for lead in [10.0, 30.0, 60.0, 90.0] {
+            var game = RunnerGame(width: 620, seed: 7)
+            game.start()
+            game.placeObstacle(.branch, screenOffset: lead)
+            game.pressJump()
+            // Hold the jump: the highest arc is the one a player would try.
+            for _ in 0..<90 where game.phase == .running {
+                game.update(deltaTime: 1.0 / 60.0)
+            }
+            #expect(game.phase == .dead)
+        }
     }
 
     @Test("a tight jump over a rock earns a near miss")
@@ -264,6 +295,50 @@ struct RunnerGameTests {
         game.insertObstacleForTesting(.rock, screenOffset: 2)
         game.update(deltaTime: 1.0 / 60.0)
         #expect(game.phase == .dead)
+    }
+
+    @Test("the golden fish must be jumped for")
+    func goldenFishRequiresJump() {
+        var grounded = RunnerGame(width: 620, seed: 11)
+        grounded.start()
+        grounded.resize(width: 2_000)
+        grounded.placeFish(y: RunnerTuning.goldenFishY, screenOffset: 20, golden: true)
+        advance(&grounded, seconds: 0.4)
+        #expect(grounded.goldenFishCollected == 0)
+
+        var jumper = RunnerGame(width: 620, seed: 11)
+        jumper.start()
+        jumper.resize(width: 2_000)
+        jumper.placeFish(y: RunnerTuning.goldenFishY, screenOffset: 20, golden: true)
+        jumper.pressJump()
+        advance(&jumper, seconds: 0.4)
+        #expect(jumper.goldenFishCollected == 1)
+    }
+
+    @Test("a golden fish cannot refresh an active shield")
+    func goldenFishDoesNotRefreshShield() {
+        var game = RunnerGame(width: 620, seed: 22)
+        game.start()
+        game.resize(width: 2_000)
+        game.placeFish(y: 19, screenOffset: 2, golden: true)
+        game.update(deltaTime: 1.0 / 60.0)
+        #expect(game.player.shield == RunnerTuning.shieldSeconds)
+
+        advance(&game, seconds: 1.0)
+        game.placeFish(y: 19, screenOffset: 2, golden: true)
+        game.update(deltaTime: 1.0 / 60.0)
+        #expect(game.goldenFishCollected == 2)
+        #expect(game.player.shield < RunnerTuning.shieldSeconds - 0.5)
+    }
+
+    @Test("golden fish are rarer than the shield lasts")
+    func goldenFishCadence() {
+        // At top speed the minimum gap must outlast the full shield, or the
+        // next fish can always refresh it and the player becomes immortal.
+        #expect(
+            RunnerTuning.goldenFishGap.lowerBound
+                > RunnerTuning.shieldSeconds * RunnerTuning.maxSpeed
+        )
     }
 
     @Test("collecting fish adds score and removes the pickup")
@@ -386,7 +461,8 @@ struct RunnerGameTests {
     @Test("aerial obstacles hang at head height and ground obstacles sit on the ground")
     func obstacleGeometry() {
         #expect(RunnerObstacleKind.branch.topRow == RunnerTuning.branchTop)
-        #expect(RunnerObstacleKind.branch.topRow + RunnerObstacleKind.branch.size.height > 17)
+        // The limb ends above the slide hitbox, which leaves the low gap clear.
+        #expect(RunnerObstacleKind.branch.topRow + RunnerObstacleKind.branch.size.height <= 16)
         #expect(RunnerObstacleKind.rock.topRow == RunnerTuning.groundY - 7)
     }
 }

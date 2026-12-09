@@ -38,8 +38,16 @@ public enum RunnerTuning {
     public static let slideSeconds: Double = 0.55
     public static let shieldSeconds: Double = 7
     public static let invulnerableSeconds: Double = 1
+    /// Golden fish are deliberately rarer than the shield lasts. At top speed
+    /// the shortest gap covers more than seven seconds, so a lucky pickup can
+    /// never refresh an active shield forever.
+    public static let goldenFishGap: ClosedRange<Double> = 2_600...3_800
+    /// The golden fish rides above the run lane, so it must be jumped for.
+    public static let goldenFishY = 11
 
-    public static let branchTop = 13
+    /// The branch is a true overhang: its hitbox starts high enough that no
+    /// jump can clear it, while the gap below stays open for a slide.
+    public static let branchTop = 11
     public static let restartGrace: Double = 0.45
 
     public static let readyScrollSpeed: Double = 12
@@ -227,7 +235,7 @@ public struct RunnerGame: Sendable {
         self.width = max(200, width)
         self.seed = seed
         var seedRng = SplitMix64(seed: seed)
-        let firstGolden = seedRng.double(in: 480...760)
+        let firstGolden = seedRng.double(in: 900...1_400)
         self.rng = seedRng
         self.fxRng = SplitMix64(seed: seed ^ 0x9E37_79B9_7F4A_7C15)
         self.nextSpawnWorldX = Double(self.width) + 120
@@ -290,7 +298,7 @@ public struct RunnerGame: Sendable {
         dustClock = 0
 
         nextSpawnWorldX = scroll + catX + 260
-        nextGoldenWorldX = scroll + rng.double(in: 520...820)
+        nextGoldenWorldX = scroll + rng.double(in: 900...1_400)
     }
 
     public mutating func restart() {
@@ -327,21 +335,18 @@ public struct RunnerGame: Sendable {
         player.jumpBuffer = 0
         if player.grounded {
             player.sliding = true
-        } else if player.y < 8, player.velocity > 0 {
-            // Jumping starts on touch-down now, so a swipe that began as a tap
-            // can arrive a frame or two later. If the cat is still low, snap it
-            // back down and slide instead of carrying the jump into a branch.
-            // That keeps slide timing accurate without delaying taps.
+        } else {
+            // Jumping starts on touch-down, so every slide gesture begins as
+            // a jump. A swipe is an unambiguous slide command, though: snap
+            // back to the ground and slide no matter how high the cat has
+            // risen. Otherwise a natural, slightly slower swipe arrives too
+            // late and carries the cat into the branch.
             player.y = 0
             player.velocity = 0
             player.grounded = true
             player.sliding = true
             player.squash = 1
             spawnLandingDust()
-        } else {
-            // A downward swipe in the air is a fast fall, and the stored slide
-            // timer makes the cat tuck as soon as it lands.
-            player.velocity = min(player.velocity - 45, 40)
         }
     }
 
@@ -564,9 +569,12 @@ public struct RunnerGame: Sendable {
         }
 
         if scroll + Double(width) > nextGoldenWorldX, pattern != .breather {
-            addFish(worldX: maxX + 34, y: 15, golden: true)
-            trailEnd = max(trailEnd, maxX + 39)
-            nextGoldenWorldX = scroll + rng.double(in: 520...820)
+            let goldenX = maxX + 34
+            addFish(worldX: goldenX, y: RunnerTuning.goldenFishY, golden: true)
+            trailEnd = max(trailEnd, goldenX + 39)
+            // Anchor the cooldown to the fish itself, not the camera, so the
+            // gap cannot shrink when a pattern extends far ahead of the bar.
+            nextGoldenWorldX = goldenX + rng.double(in: RunnerTuning.goldenFishGap)
         }
 
         let difficulty = min(1, elapsed / 70)
@@ -779,13 +787,25 @@ public struct RunnerGame: Sendable {
             let picked = fish.remove(at: index)
             if picked.golden {
                 goldenFishCollected += 1
-                player.shield = RunnerTuning.shieldSeconds
-                spawnBurst(
-                    kind: .shield,
-                    atX: screenX(of: picked) + 2,
-                    y: Double(picked.y + 1),
-                    count: 8
-                )
+                if player.shield <= 0 {
+                    player.shield = RunnerTuning.shieldSeconds
+                    spawnBurst(
+                        kind: .shield,
+                        atX: screenX(of: picked) + 2,
+                        y: Double(picked.y + 1),
+                        count: 8
+                    )
+                } else {
+                    // Already shielded: the fish still scores, but it cannot
+                    // extend the timer and turn the shield into permanent
+                    // invincibility.
+                    spawnBurst(
+                        kind: .sparkle,
+                        atX: screenX(of: picked) + 2,
+                        y: Double(picked.y + 1),
+                        count: 4
+                    )
+                }
             } else {
                 fishCollected += 1
                 spawnBurst(

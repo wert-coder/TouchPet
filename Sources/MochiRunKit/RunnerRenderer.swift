@@ -642,38 +642,39 @@ public enum RunnerRenderer {
         canvas.setPixel(x + 12, 1, color: leaf)
 
         // A thick, low limb: the mass is the warning that this one must be
-        // slid under, not jumped.
-        canvas.fill(PixelRect(x: x + 4, y: 13, width: 12, height: 1), color: edge)
-        canvas.fill(PixelRect(x: x + 1, y: 14, width: 15, height: 1), color: edge)
-        canvas.fill(PixelRect(x: x, y: 15, width: 17, height: 1), color: edge)
-        canvas.fill(PixelRect(x: x + 1, y: 16, width: 15, height: 1), color: dark)
-        canvas.fill(PixelRect(x: x + 2, y: 17, width: 13, height: 1), color: leafDark)
+        // slid under, not jumped. Its top row starts high enough that the
+        // cat's entire jump arc still overlaps the limb.
+        canvas.fill(PixelRect(x: x + 4, y: 11, width: 12, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 12, width: 15, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x, y: 13, width: 17, height: 1), color: edge)
+        canvas.fill(PixelRect(x: x + 1, y: 14, width: 15, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 2, y: 15, width: 13, height: 1), color: leafDark)
 
-        canvas.fill(PixelRect(x: x + 4, y: 14, width: 12, height: 1), color: dark)
-        canvas.fill(PixelRect(x: x + 1, y: 15, width: 16, height: 1), color: body)
-        canvas.fill(PixelRect(x: x + 2, y: 16, width: 12, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 4, y: 12, width: 12, height: 1), color: dark)
+        canvas.fill(PixelRect(x: x + 1, y: 13, width: 16, height: 1), color: body)
+        canvas.fill(PixelRect(x: x + 2, y: 14, width: 12, height: 1), color: dark)
 
-        canvas.setPixel(x + 3, 14, color: body)
-        canvas.setPixel(x + 6, 13, color: leaf)
-        canvas.setPixel(x + 9, 14, color: leaf)
-        canvas.setPixel(x + 13, 14, color: leaf)
-        canvas.setPixel(x + 4, 16, color: leaf)
-        canvas.setPixel(x + 7, 17, color: leafDark)
-        canvas.setPixel(x + 10, 16, color: leaf)
-        canvas.setPixel(x + 14, 17, color: leaf)
-        canvas.setPixel(x + 2, 15, color: flower)
-        canvas.setPixel(x + 6, 15, color: flower)
-        canvas.setPixel(x + 9, 16, color: flower)
-        canvas.setPixel(x + 13, 15, color: flower)
-        canvas.setPixel(x + 5, 17, color: flower)
+        canvas.setPixel(x + 3, 12, color: body)
+        canvas.setPixel(x + 6, 11, color: leaf)
+        canvas.setPixel(x + 9, 12, color: leaf)
+        canvas.setPixel(x + 13, 12, color: leaf)
+        canvas.setPixel(x + 4, 14, color: leaf)
+        canvas.setPixel(x + 7, 15, color: leafDark)
+        canvas.setPixel(x + 10, 14, color: leaf)
+        canvas.setPixel(x + 14, 15, color: leaf)
+        canvas.setPixel(x + 2, 13, color: flower)
+        canvas.setPixel(x + 6, 13, color: flower)
+        canvas.setPixel(x + 9, 14, color: flower)
+        canvas.setPixel(x + 13, 13, color: flower)
+        canvas.setPixel(x + 5, 15, color: flower)
 
         // Gold dashes along the underside mark the line the cat must slide
         // under, and a lit leading tip pulls the eye to the incoming limb.
         for dash in stride(from: x + 3, through: x + 13, by: 3) {
-            canvas.setPixel(dash, 17, color: rim)
+            canvas.setPixel(dash, 15, color: rim)
         }
-        canvas.setPixel(x, 15, color: rim)
-        canvas.setPixel(x + 1, 14, color: rim)
+        canvas.setPixel(x, 13, color: rim)
+        canvas.setPixel(x + 1, 12, color: rim)
     }
 
     // MARK: - Fish
