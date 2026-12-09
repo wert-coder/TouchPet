@@ -84,7 +84,9 @@ struct RunnerGameTests {
             game.update(deltaTime: 1.0 / 60.0)
             peak = max(peak, game.player.y)
         }
-        // Sprite height 13 + apex must fit under the 30 px bar.
+        // Sprite height 13 + apex must fit under the 30 px bar, but the jump
+        // should actually use that headroom instead of topping out at 10 px.
+        #expect(peak > 11.5)
         #expect(peak <= 12)
         #expect(game.player.grounded == false || peak > 0)
     }
@@ -105,6 +107,48 @@ struct RunnerGameTests {
         game.releaseSlide()
         advance(&game, seconds: 0.7)
         #expect(!game.player.sliding)
+    }
+
+    @Test("a downward swipe cancels a fresh jump into a slide")
+    func swipeCancelsFreshJump() {
+        var game = RunnerGame(width: 620, seed: 9)
+        game.start()
+        game.pressJump()
+        advance(&game, seconds: 0.05)
+        #expect(!game.player.grounded)
+
+        // The jump starts on touch-down; a swipe recognized a few frames later
+        // must still put the cat on the ground in the slide pose.
+        game.pressSlide()
+        #expect(game.player.grounded)
+        #expect(game.player.sliding)
+        #expect(game.player.y == 0)
+
+        game.releaseSlide()
+        advance(&game, seconds: 0.7)
+        #expect(game.player.grounded)
+        #expect(!game.player.sliding)
+    }
+
+    @Test("the game advances the same at 30 and 60 fps")
+    func frameRateIndependence() {
+        var slow = RunnerGame(width: 620, seed: 12)
+        var fast = RunnerGame(width: 620, seed: 12)
+        slow.start()
+        fast.start()
+        slow.pressJump()
+        fast.pressJump()
+
+        for _ in 0..<15 {
+            slow.update(deltaTime: 1.0 / 30.0)
+        }
+        for _ in 0..<30 {
+            fast.update(deltaTime: 1.0 / 60.0)
+        }
+
+        #expect(abs(slow.player.y - fast.player.y) < 0.000_001)
+        #expect(abs(slow.scroll - fast.scroll) < 0.000_001)
+        #expect(slow.phase == fast.phase)
     }
 
     @Test("a branch kills a running cat but passes over a sliding one")
@@ -134,9 +178,11 @@ struct RunnerGameTests {
         var game = RunnerGame(width: 620, seed: 6)
         game.start()
         game.pressJump()
-        advance(&game, seconds: 0.18)
+        // Meet the rock just after takeoff, when the cat has only a pixel of
+        // clearance. The old timing assumed the shallower 0.1.1 jump.
+        advance(&game, seconds: 0.10)
         game.placeObstacle(.rock, screenOffset: 6)
-        advance(&game, seconds: 0.4)
+        advance(&game, seconds: 0.30)
         #expect(game.phase == .running)
         #expect(game.nearMisses == 1)
     }
@@ -146,8 +192,11 @@ struct RunnerGameTests {
         var game = RunnerGame(width: 620, seed: 6)
         game.start()
         game.pressJump()
-        game.placeObstacle(.rock, screenOffset: 36)
-        advance(&game, seconds: 0.5)
+        // Pass the rock while the cat is already high and still rising, so the
+        // whole pass stays more than two pixels clear.
+        advance(&game, seconds: 0.15)
+        game.placeObstacle(.rock, screenOffset: 6)
+        advance(&game, seconds: 0.30)
         #expect(game.phase == .running)
         #expect(game.nearMisses == 0)
     }
@@ -359,6 +408,44 @@ struct RunnerRendererTests {
         let day = RunnerRenderer.render(game: game, width: 620, hour: 12, time: 2)
         let night = RunnerRenderer.render(game: game, width: 620, hour: 23, time: 2)
         #expect(day.pixels != night.pixels)
+    }
+
+    @Test("ground hazards stay bright against the night ground")
+    func nightHazardsRemainVisible() {
+        func brightness(_ color: RGB) -> Int {
+            (2126 * Int(color.red) + 7152 * Int(color.green) + 722 * Int(color.blue)) / 10_000
+        }
+
+        let empty = RunnerGame(width: 620, seed: 1)
+        let emptyNight = RunnerRenderer.render(game: empty, width: 620, hour: 23, time: 0)
+        guard let ground = emptyNight.color(atX: 300, y: 28) else {
+            Issue.record("the night ground must be opaque")
+            return
+        }
+        let groundBrightness = brightness(ground)
+
+        // Keep the samples left of the ready panel, which is drawn over the
+        // middle of the bar.
+        for (index, kind) in [RunnerObstacleKind.rock, .stump, .thorn].enumerated() {
+            var game = RunnerGame(width: 620, seed: 1)
+            let offset = 50 + index * 30
+            let x = Int(RunnerTuning.catX) + offset
+            game.placeObstacle(kind, screenOffset: Double(offset))
+            let canvas = RunnerRenderer.render(game: game, width: 620, hour: 23, time: 0)
+
+            var brightest = 0
+            for px in (x - 3)...(x + 13) {
+                for py in 12...24 {
+                    if let color = canvas.color(atX: px, y: py) {
+                        brightest = max(brightest, brightness(color))
+                    }
+                }
+            }
+
+            // The undimmed rim must stand well clear of the night grass; a
+            // rock that fades into the ground is the bug this guards against.
+            #expect(brightest > groundBrightness + 100)
+        }
     }
 
     @Test("running frames show obstacles, fish, and the cat")

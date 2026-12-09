@@ -14,17 +14,26 @@ public enum RunnerTuning {
     public static let maxSpeed: Double = 220
     public static let acceleration: Double = 1.3
 
-    /// A held jump peaks at about 11 px. The cat is 13 px tall and the bar is
-    /// 30, so a higher arc would clip its ears off the top edge. A quick tap
-    /// still peaks near 10 px: the strip is too short for a dino-style short
-    /// hop to read, and a tap must clear the tallest ground hazard.
-    public static let jumpSpeed: Double = 64
-    public static let holdGravity: Double = 181
-    /// Gravity while the jump is rising but the finger has lifted. Keeping
-    /// this close to `holdGravity` makes a tap a real jump, not a stub.
-    public static let releaseGravity: Double = 205
-    public static let fallGravity: Double = 300
+    /// A held jump reaches about 12 px in a quarter of a second: enough for the
+    /// 13 px sprite to clear the bar with its ears just inside the top edge.
+    /// The rise is quick so a tap feels like a snap; the fall is deliberately
+    /// slower, which keeps the cat above a triple-rock cluster long enough to
+    /// clear it without turning the jump into a float.
+    public static let jumpSpeed: Double = 102
+    public static let holdGravity: Double = 410
+    /// Gravity while the jump is rising but the finger has lifted. Higher than
+    /// `holdGravity`, so letting go cuts the arc short.
+    public static let releaseGravity: Double = 460
+    /// Gravity high in the fall. It is deliberately gentle so the cat hangs at
+    /// the top of the jump, keeping the triple-rock timing window open.
+    public static let fallGravity: Double = 150
+    /// Gravity below `fallHangHeight`; the last few pixels drop quickly, so
+    /// the landing still snaps instead of floating all the way down.
+    public static let nearGroundGravity: Double = 520
+    public static let fallHangHeight: Double = 6
     public static let jumpBufferSeconds: Double = 0.13
+    /// Highest `player.y` that keeps the 13 px sprite inside the 30 px bar.
+    public static let jumpCeiling: Double = Double(groundY - catSpriteHeight)
 
     public static let slideSeconds: Double = 0.55
     public static let shieldSeconds: Double = 7
@@ -314,8 +323,21 @@ public struct RunnerGame: Sendable {
         slideHeld = true
         guard phase == .running else { return }
         player.slideTimer = RunnerTuning.slideSeconds
+        // A slide request always wins over a queued jump.
+        player.jumpBuffer = 0
         if player.grounded {
             player.sliding = true
+        } else if player.y < 8, player.velocity > 0 {
+            // Jumping starts on touch-down now, so a swipe that began as a tap
+            // can arrive a frame or two later. If the cat is still low, snap it
+            // back down and slide instead of carrying the jump into a branch.
+            // That keeps slide timing accurate without delaying taps.
+            player.y = 0
+            player.velocity = 0
+            player.grounded = true
+            player.sliding = true
+            player.squash = 1
+            spawnLandingDust()
         } else {
             // A downward swipe in the air is a fast fall, and the stored slide
             // timer makes the cat tuck as soon as it lands.
@@ -332,6 +354,21 @@ public struct RunnerGame: Sendable {
     public mutating func update(deltaTime: Double) {
         let delta = min(max(deltaTime, 0), 0.1)
         guard delta > 0 else { return }
+
+        // Advance in fixed 60 Hz slices. The render loop only draws at 30 fps,
+        // but the simulation stays frame-rate independent, so a jump reaches
+        // the same height and a collision lands on the same pixel whether the
+        // caller is the Touch Bar or a test.
+        let step = 1.0 / 60.0
+        var remaining = delta
+        while remaining > 0.000_001 {
+            let slice = min(step, remaining)
+            updateStep(slice)
+            remaining -= slice
+        }
+    }
+
+    private mutating func updateStep(_ delta: Double) {
         animationTime += delta
 
         switch phase {
@@ -399,11 +436,20 @@ public struct RunnerGame: Sendable {
         let gravity: Double
         if player.velocity > 0 {
             gravity = jumpHeld ? RunnerTuning.holdGravity : RunnerTuning.releaseGravity
-        } else {
+        } else if player.y > RunnerTuning.fallHangHeight {
             gravity = RunnerTuning.fallGravity
+        } else {
+            gravity = RunnerTuning.nearGroundGravity
         }
         player.velocity -= gravity * delta
         player.y += player.velocity * delta
+
+        if player.y >= RunnerTuning.jumpCeiling {
+            player.y = RunnerTuning.jumpCeiling
+            if player.velocity > 0 {
+                player.velocity = 0
+            }
+        }
 
         if player.y <= 0 {
             player.y = 0

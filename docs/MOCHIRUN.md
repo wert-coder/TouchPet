@@ -59,12 +59,15 @@ from the same pixel-art code as the game.
 | 🐈 in the menu bar | Show/hide, new run, reset best, about, quit |
 
 The stage uses raw direct touches when macOS provides them and falls back to
-click and pan recognizers. A tap waits 50 ms before committing to a jump so a
-downward swipe on the 30 px strip wins the gesture.
+click and pan recognizers. Jumping starts on touch-down, with no wait for the
+gesture to resolve. A downward swipe is recognized after 5 px of travel and
+converts a fresh jump into a slide while the cat is still low.
 
-The loop runs at 30 fps on a normal run-loop timer. When the bar is hidden the
-loop stops and the game world freezes; showing it again resumes exactly where
-it was.
+The frame loop renders at 30 fps on a normal run-loop timer, but the simulation
+advances in fixed 1/60 s substeps. The jump arc, collisions, and spawn timing
+therefore behave the same whether a frame arrives early or late. When the bar
+is hidden the loop stops and the game world freezes; showing it again resumes
+exactly where it was.
 
 ---
 
@@ -86,8 +89,8 @@ space between them, thinning to that floor as speed rises.
 Ground hazards appear alone, in pairs, and in tight triple-rock clusters. The
 branch always hangs low enough that jumping into it is a crash; it must be
 slid under. A 0.13 s jump buffer makes a tap just before touchdown still
-count. A tapped jump peaks at about 10 px, and holding adds only a little
-more, so even a quick tap clears the tallest ground hazard.
+count. A tapped jump peaks at about 10.5 px, and holding reaches just under
+12 px and hangs at the top long enough to clear a triple-rock cluster.
 
 ### Fish and shields
 
@@ -222,15 +225,16 @@ Review at 1× first. If a pose or hazard does not read at 1×, it is not done.
 
 ### Tests
 
-MochiRun contributes 29 Swift Testing cases in 3 suites:
+MochiRun contributes 32 Swift Testing cases in 3 suites:
 
 - **Runner game** — ready/running/dead, start clearance, jump arc and ceiling,
-  variable jump height, tapping over the tallest hazard, slide hitbox, branch
-  collision, near misses, rock collision, shield absorption and expiry, fish
-  collection and trails, spawn fairness, distance score, speed ramp,
-  deterministic replay, restart, and obstacle geometry.
-- **Runner renderer** — canvas dimensions, day/night, content, the game-over
-  panel, and the new-best treatment.
+  variable jump height, tapping over the tallest hazard, fixed-step
+  frame-rate independence, a swipe canceling a fresh jump, slide hitbox,
+  branch collision, near misses, rock collision, shield absorption and
+  expiry, fish collection and trails, spawn fairness, distance score, speed
+  ramp, deterministic replay, restart, and obstacle geometry.
+- **Runner renderer** — canvas dimensions, day/night, night hazard contrast,
+  content, the game-over panel, and the new-best treatment.
 - **Runner art** — pose bounds, run animation and slide silhouette, and the
   icon/iconset.
 

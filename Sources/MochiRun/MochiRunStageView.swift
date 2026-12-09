@@ -15,10 +15,6 @@ final class MochiRunStageView: NSView {
     private var bestCommitted = false
     private var didWinRun = false
 
-    /// A tap jumps only after this short grace period. That gives a downward
-    /// swipe time to win the gesture on a strip that is just 30 px tall.
-    private static let tapGrace: TimeInterval = 0.05
-    private var pendingJumpAt: TimeInterval?
     private var touchStartY: CGFloat = 0
     private var touchActive = false
     private var swipedDown = false
@@ -88,7 +84,6 @@ final class MochiRunStageView: NSView {
         timer = nil
         game.releaseJump()
         game.releaseSlide()
-        pendingJumpAt = nil
         touchActive = false
     }
 
@@ -97,10 +92,10 @@ final class MochiRunStageView: NSView {
         lastPhase = .running
         bestCommitted = false
         didWinRun = false
-        pendingJumpAt = nil
         touchActive = false
         swipedDown = false
         lastTick = ProcessInfo.processInfo.systemUptime
+        renderFrame()
     }
 
     /// Clears the visible best immediately, including a "new best!" title that
@@ -120,13 +115,6 @@ final class MochiRunStageView: NSView {
         let now = ProcessInfo.processInfo.systemUptime
         let delta = min(max(now - lastTick, 0), 0.1)
         lastTick = now
-
-        if let pendingJumpAt, now >= pendingJumpAt {
-            self.pendingJumpAt = nil
-            if !swipedDown, game.phase == .running {
-                game.pressJump()
-            }
-        }
 
         game.update(deltaTime: delta)
 
@@ -190,7 +178,6 @@ final class MochiRunStageView: NSView {
     }
 
     private func handleTouchDown(at point: CGPoint) {
-        let now = ProcessInfo.processInfo.systemUptime
         switch game.phase {
         case .ready:
             newRun()
@@ -202,25 +189,24 @@ final class MochiRunStageView: NSView {
             touchActive = true
             touchStartY = point.y
             swipedDown = false
-            pendingJumpAt = now + Self.tapGrace
+            // Jump immediately. Waiting even one frame reads as late on a
+            // 30 px strip; a downward swipe cancels the fresh jump in
+            // `pressSlide` if it arrives a frame or two later.
+            game.pressJump()
+            renderFrame()
         }
     }
 
     private func handleTouchMoved(at point: CGPoint) {
         guard touchActive, game.phase == .running else { return }
-        if !swipedDown, touchStartY - point.y > 3.5 {
+        if !swipedDown, touchStartY - point.y > 5 {
             swipedDown = true
-            pendingJumpAt = nil
             game.pressSlide()
+            renderFrame()
         }
     }
 
     private func handleTouchUp() {
-        if pendingJumpAt != nil, !swipedDown, game.phase == .running {
-            game.pressJump()
-            game.releaseJump()
-        }
-        pendingJumpAt = nil
         touchActive = false
         game.releaseJump()
         game.releaseSlide()

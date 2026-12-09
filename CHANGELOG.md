@@ -27,6 +27,27 @@ version lines and release tags.
   TouchPet's public behaviour is unchanged; its tests still pass against the
   new module boundary.
 
+## [MochiRun 0.1.3] — 2026-12-09
+
+*Snap on touch-down, hang at the top, and stay visible after dark.*
+
+### Changed
+
+- **Jumping starts on touch-down.** The 50 ms tap grace is gone, so a tap
+  becomes a jump immediately. A downward swipe recognized a few pixels later
+  still converts a fresh, low jump into a slide instead of being ignored.
+- **The jump is taller and hangs at the top.** A held jump reaches just under
+  the 30 px bar and stays above a triple-rock cluster long enough to clear it,
+  while a quick tap still clears the tallest single ground hazard. The
+  simulation now advances in fixed 1/60 s substeps, so the arc and collisions
+  no longer depend on frame timing.
+- **Hazards keep a warm rim at night.** Rocks, stumps, and thorns use lighter
+  bodies and an undimmed gold edge; the branch underside is marked the same
+  way. They no longer dissolve into the grass after dark, and fish are drawn
+  behind hazards so a pickup can never cover one.
+
+Gameplay scoring, persistence, and the course layout are unchanged.
+
 ## [MochiRun 0.1.2] — 2026-12-08
 
 *The menu tells the truth.*

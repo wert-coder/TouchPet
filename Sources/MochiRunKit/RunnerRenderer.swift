@@ -18,14 +18,17 @@ public enum RunnerRenderer {
     private static let blossomLight = RGB(hex: 0xF6C9D8)
     private static let trunk = RGB(hex: 0x5A3A28)
     private static let trunkLight = RGB(hex: 0x76503A)
-    private static let rock = RGB(hex: 0x8B958D)
-    private static let rockDark = RGB(hex: 0x5E6A63)
-    private static let rockLight = RGB(hex: 0xB7C0B4)
-    private static let stump = RGB(hex: 0x8D5A34)
-    private static let stumpLight = RGB(hex: 0xB67A46)
-    private static let thorn = RGB(hex: 0x3F6B3D)
-    private static let thornLight = RGB(hex: 0x5E8C4E)
-    private static let berry = RGB(hex: 0xC94B4B)
+    private static let rock = RGB(hex: 0xA3AFA6)
+    private static let rockDark = RGB(hex: 0x65716A)
+    private static let rockLight = RGB(hex: 0xD8E0D6)
+    private static let stump = RGB(hex: 0xB26C38)
+    private static let stumpLight = RGB(hex: 0xE09A52)
+    private static let thorn = RGB(hex: 0x2F5239)
+    private static let thornLight = RGB(hex: 0x86A84C)
+    /// Warm rim light on the hazards. Unlike the body colours this is not
+    /// dimmed at night, so a rock or stump never dissolves into the grass.
+    private static let hazardRim = RGB(hex: 0xFFE4A6)
+    private static let berry = RGB(hex: 0xE85C55)
     private static let fishBody = RGB(hex: 0x5CB7C9)
     private static let fishDark = RGB(hex: 0x2E7F92)
     private static let fishBelly = RGB(hex: 0xD8F2F3)
@@ -55,8 +58,10 @@ public enum RunnerRenderer {
         drawAmbient(&canvas, palette: palette, scroll: game.scroll, time: time, width: width)
 
         drawObstacleShadows(&canvas, game: game, palette: palette)
-        drawObstacles(&canvas, game: game, palette: palette)
+        // Fish are pickups, not hazards. Draw them behind the hazards so a
+        // bright trail can never hide the silhouette the player must react to.
         drawFish(&canvas, game: game, palette: palette, time: time)
+        drawObstacles(&canvas, game: game, palette: palette)
         drawCatShadow(&canvas, game: game, palette: palette)
         drawCat(&canvas, game: game, time: time)
         drawParticles(&canvas, game: game)
@@ -424,13 +429,13 @@ public enum RunnerRenderer {
         game: RunnerGame,
         palette: Palette
     ) {
-        let shadow = RGB.lerp(palette.ground, RGB.black, 0.25)
+        let shadow = RGB.lerp(palette.ground, RGB.black, 0.32)
         for obstacle in game.obstacles where !obstacle.broken {
             let x = Int(game.screenX(of: obstacle).rounded())
             guard x > -20, x < canvas.width + 20 else { continue }
             let width = obstacle.kind.isAerial
                 ? obstacle.size.width / 2
-                : obstacle.size.width + 2
+                : obstacle.size.width + 3
             canvas.fillEllipse(
                 in: PixelRect(x: x - 1, y: 23, width: width, height: 2),
                 color: shadow
@@ -446,7 +451,7 @@ public enum RunnerRenderer {
         for obstacle in game.obstacles where !obstacle.broken {
             let x = Int(game.screenX(of: obstacle).rounded())
             guard x > -30, x < canvas.width + 30 else { continue }
-            let dim = palette.nightness * 0.28
+            let dim = palette.nightness * 0.18
             switch obstacle.kind {
             case .rock:
                 drawRock(&canvas, x: x, dim: dim, palette: palette)
@@ -471,9 +476,17 @@ public enum RunnerRenderer {
         let body = RGB.lerp(rock, palette.skyTop, dim)
         let light = RGB.lerp(rockLight, palette.skyHorizon, dim * 0.5)
         let moss = RGB.lerp(thornLight, palette.skyTop, dim * 0.6)
+        let rim = RGB.lerp(hazardRim, palette.skyHorizon, dim * 0.25)
 
-        // A broad boulder with a chipped shoulder. The dark outline keeps it
-        // readable against the grass; the hitbox is one row shorter.
+        // A broad boulder with a chipped shoulder. A gold rim above the dark
+        // outline separates it from the grass at day and night; the hitbox is
+        // one row shorter than the drawn crest.
+        canvas.fill(PixelRect(x: x + 2, y: 16, width: 6, height: 1), color: rim)
+        canvas.setPixel(x + 1, 17, color: rim)
+        canvas.setPixel(x + 8, 17, color: rim)
+        canvas.setPixel(x, 18, color: rim)
+        canvas.setPixel(x + 10, 18, color: rim)
+        canvas.setPixel(x - 1, 20, color: rim)
         canvas.fill(PixelRect(x: x + 2, y: 17, width: 6, height: 1), color: edge)
         canvas.fill(PixelRect(x: x + 1, y: 18, width: 9, height: 1), color: edge)
         canvas.fill(PixelRect(x: x, y: 19, width: 11, height: 2), color: edge)
@@ -509,9 +522,14 @@ public enum RunnerRenderer {
         let body = RGB.lerp(stump, palette.skyTop, dim)
         let light = RGB.lerp(stumpLight, palette.skyHorizon, dim * 0.4)
         let ring = RGB.lerp(cream, palette.skyHorizon, dim * 0.45)
+        let rim = RGB.lerp(hazardRim, palette.skyHorizon, dim * 0.25)
 
-        // A tall cut stump. The outline and pale cut surface separate it from
-        // the grass even at 1x.
+        // A tall cut stump. The gold cap and pale cut surface separate it from
+        // the grass even at 1x, and stay legible at night.
+        canvas.fill(PixelRect(x: x + 1, y: 15, width: 8, height: 1), color: rim)
+        canvas.setPixel(x, 16, color: rim)
+        canvas.setPixel(x + 9, 16, color: rim)
+        canvas.setPixel(x - 1, 17, color: rim)
         canvas.fill(PixelRect(x: x + 1, y: 16, width: 8, height: 1), color: edge)
         canvas.fill(PixelRect(x: x, y: 17, width: 10, height: 7), color: edge)
         canvas.fill(PixelRect(x: x - 1, y: 24, width: 12, height: 1), color: edge)
@@ -546,9 +564,18 @@ public enum RunnerRenderer {
         let dark = RGB.lerp(thorn, palette.skyTop, dim)
         let body = RGB.lerp(thornLight, palette.skyTop, dim)
         let tip = RGB.lerp(cream, palette.skyHorizon, dim * 0.4)
+        let rim = RGB.lerp(hazardRim, palette.skyHorizon, dim * 0.25)
 
-        // A dense bramble mass rather than three thin canes. The dark outline
-        // and pale thorns are what make it visible at actual size.
+        // A dense bramble mass rather than three thin canes. A gold rim over
+        // the dark outline, pale thorns, and bright berries make it visible at
+        // actual size instead of a green smudge on the grass.
+        canvas.fill(PixelRect(x: x + 4, y: 15, width: 3, height: 1), color: rim)
+        canvas.setPixel(x + 3, 16, color: rim)
+        canvas.setPixel(x + 7, 16, color: rim)
+        canvas.setPixel(x + 1, 17, color: rim)
+        canvas.setPixel(x + 9, 17, color: rim)
+        canvas.setPixel(x, 18, color: rim)
+        canvas.setPixel(x + 10, 18, color: rim)
         canvas.fill(PixelRect(x: x + 4, y: 16, width: 3, height: 1), color: edge)
         canvas.fill(PixelRect(x: x + 2, y: 17, width: 7, height: 1), color: edge)
         canvas.fill(PixelRect(x: x + 1, y: 18, width: 9, height: 1), color: edge)
@@ -577,8 +604,12 @@ public enum RunnerRenderer {
         canvas.setPixel(x - 1, 20, color: tip)
         canvas.setPixel(x + 10, 21, color: tip)
         canvas.setPixel(x + 2, 21, color: tip)
-        canvas.setPixel(x + 7, 19, color: berry)
-        canvas.setPixel(x + 4, 21, color: berry)
+
+        // Two fat berry clusters read as colour at 1x; single pixels did not.
+        canvas.fill(PixelRect(x: x + 6, y: 19, width: 2, height: 2), color: berry)
+        canvas.setPixel(x + 6, 19, color: RGB.lerp(berry, cream, 0.45))
+        canvas.fill(PixelRect(x: x + 2, y: 22, width: 2, height: 2), color: berry)
+        canvas.setPixel(x + 2, 22, color: RGB.lerp(berry, cream, 0.45))
         canvas.setPixel(x + 8, 23, color: berry)
     }
 
@@ -594,6 +625,7 @@ public enum RunnerRenderer {
         let leaf = RGB.lerp(thornLight, palette.skyTop, dim * 0.4)
         let leafDark = RGB.lerp(thorn, palette.skyTop, dim * 0.4)
         let flower = RGB.lerp(blossom, palette.skyHorizon, dim * 0.5)
+        let rim = RGB.lerp(hazardRim, palette.skyHorizon, dim * 0.25)
 
         // The trunk continues off the top of the bar, so the low limb reads as
         // part of a real tree instead of a floating limbo stick.
@@ -634,6 +666,14 @@ public enum RunnerRenderer {
         canvas.setPixel(x + 9, 16, color: flower)
         canvas.setPixel(x + 13, 15, color: flower)
         canvas.setPixel(x + 5, 17, color: flower)
+
+        // Gold dashes along the underside mark the line the cat must slide
+        // under, and a lit leading tip pulls the eye to the incoming limb.
+        for dash in stride(from: x + 3, through: x + 13, by: 3) {
+            canvas.setPixel(dash, 17, color: rim)
+        }
+        canvas.setPixel(x, 15, color: rim)
+        canvas.setPixel(x + 1, 14, color: rim)
     }
 
     // MARK: - Fish
