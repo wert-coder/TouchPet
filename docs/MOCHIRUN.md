@@ -16,8 +16,8 @@ between launches is a local best score.
 
 ## Install
 
-Grab [MochiRun 0.1.2 — Menu Fix](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.2),
-download `MochiRun-0.1.2-arm64.zip`, unzip it, and open `MochiRun.app`.
+Grab [MochiRun 0.1.4 — Shield Fix and Real Slide Branch](https://github.com/wert-coder/TouchPet/releases/tag/mochirun-v0.1.4),
+download `MochiRun-0.1.4-arm64.zip`, unzip it, and open `MochiRun.app`.
 
 To build from source instead:
 
@@ -34,7 +34,7 @@ Or build and launch in one step:
 make mochirun-run
 ```
 
-MochiRun 0.1.2 is Apple silicon only, ad-hoc signed, and not notarized. It
+MochiRun 0.1.4 is Apple silicon only, ad-hoc signed, and not notarized. It
 uses private Touch Bar APIs, so it needs a MacBook Pro with a Touch Bar
 (2016–2022) and macOS 13 or later. There is nothing to render on other Macs.
 Quit from the cat menu in the menu bar; there is no Dock icon to click.
@@ -101,7 +101,7 @@ jumped for; it is worth 40 and starts a 7 s shield ring. The first collision
 breaks the shield instead of the run and grants one second of invulnerability.
 Another golden fish cannot refresh an active shield, and golden fish are spaced
 farther apart than the shield lasts, so a single pickup can never chain into
-permanent invincibility. The ring dims and pulses during its last second.
+permanent invincibility. The ring blinks at 3 Hz during its final 1.2 seconds.
 
 ![Fish arc ahead of a jump](media/mochirun/03-jump.png)
 

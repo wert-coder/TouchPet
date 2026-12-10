@@ -272,7 +272,7 @@ no retained per-frame buffers and no scene image assets.
 ## Development
 
 ```sh
-make test              # 117 tests in 14 suites
+make test              # 125 tests in 14 suites
 make snapshots         # regenerate docs/media/ (1×/2× review images)
 make icon              # regenerate Resources/AppIcon.icns
 make app               # release bundle at build/TouchPet.app

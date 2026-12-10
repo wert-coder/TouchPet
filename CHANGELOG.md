@@ -26,6 +26,9 @@ version lines and release tags.
   `TouchBarSupport` module, and `SplitMix64` is now a public shared utility.
   TouchPet's public behaviour is unchanged; its tests still pass against the
   new module boundary.
+- Documentation now points at MochiRun 0.1.4, describes the shield ring's
+  final blink accurately, and matches the current runner tuning and test
+  counts.
 
 ## [MochiRun 0.1.4] — 2026-12-09
 
