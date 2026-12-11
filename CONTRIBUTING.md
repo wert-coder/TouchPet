@@ -43,6 +43,7 @@ quit it from the paw menu.
 | `make snapshots` | regenerate `docs/media/` |
 | `make icon` | regenerate `Resources/AppIcon.icns` |
 | `make mochirun-app` | release build + `build/MochiRun.app` |
+| `make privacy-check` | fail if a built bundle contains a local filesystem path |
 | `make mochirun-run` | build and open MochiRun |
 | `make mochirun-snapshots` | regenerate `docs/media/mochirun/` |
 | `make mochirun-icon` | regenerate `Resources/MochiRun.icns` |
@@ -227,7 +228,7 @@ the game changes.
    `CFBundleVersion`.
 2. Update `CHANGELOG.md` and the status lines in `docs/PLAN.md` and
    `docs/ROADMAP.md`.
-3. Run `make test`, `make snapshots`, and `make app`.
+3. Run `make test`, `make snapshots`, `make app`, and `make privacy-check`.
 4. Launch the app and check the hardware checklist in
    [ROADMAP.md](docs/ROADMAP.md): menu, scene/character switching, petting,
    calling, Escape, hide/show, sleep/wake.
@@ -239,7 +240,8 @@ the game changes.
 1. Update `MochiRunInfo.version` and `Resources/MochiRun-Info.plist`
    (`CFBundleShortVersionString` and `CFBundleVersion`).
 2. Add a dated `[MochiRun X.Y.Z]` section to `CHANGELOG.md`.
-3. Run `make test`, `make mochirun-snapshots`, and `make mochirun-app`.
+3. Run `make test`, `make mochirun-snapshots`, `make mochirun-app`, and
+   `make privacy-check`.
 4. Launch the game and check the bar, jump, hold jump, slide, retry, shield,
    reset best, hide/show, Control Strip button, and wake recovery.
 5. Commit, tag `mochirun-vX.Y.Z`, push the tag, and publish release notes.
@@ -248,6 +250,10 @@ the game changes.
 
 Both apps are ad-hoc signed, not notarized, and use private APIs. Release
 notes should say so plainly and point people at building from source.
+
+The bundle targets strip Swift's debug map before signing so release binaries
+do not carry the builder's absolute object-file paths. `make privacy-check`
+verifies the built executables, and CI runs it after both bundles are built.
 
 ---
 

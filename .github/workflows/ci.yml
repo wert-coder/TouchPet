@@ -31,3 +31,6 @@ jobs:
 
       - name: Build app bundles
         run: make app mochirun-app
+
+      - name: Check bundles for local paths
+        run: make privacy-check

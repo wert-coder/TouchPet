@@ -7,6 +7,16 @@ version lines and release tags.
 
 ## [Unreleased]
 
+### Security
+
+- **Release bundles no longer embed local build paths.** Swift release
+  binaries keep a debug map with absolute object-file paths, including the
+  builder's home directory. `make app` and `make mochirun-app` now strip that
+  map before signing, and `make privacy-check` (also run in CI) fails if either
+  executable contains a local path. The published TouchPet 0.2.0 and 0.3.0
+  and MochiRun 0.1.0–0.1.4 archives were repackaged from the same binaries
+  with the debug map removed; versions and behaviour are unchanged.
+
 ### Added
 
 - **An app icon and wordmark generated from the cat rig.** `Logo` renders a

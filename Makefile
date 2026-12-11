@@ -7,7 +7,13 @@ ICON       := Resources/AppIcon.icns
 GAME_ICON  := Resources/MochiRun.icns
 GAME_PLIST := Resources/MochiRun-Info.plist
 CONFIG     ?= release
+STRIP      := strip -S
 BIN_DIR    := $(shell swift build -c $(CONFIG) --show-bin-path)
+
+# Swift release binaries keep a debug map in the Mach-O symbol table. That map
+# contains absolute object-file paths, including the builder's home directory.
+# Strip it before signing so published bundles contain no local paths.
+# `make privacy-check` verifies the result and runs in CI after both bundles.
 
 # Command Line Tools ship the Swift Testing macro plugin but SwiftPM does not
 # pass it to the compiler. Point the compiler at it when it is present;
@@ -18,7 +24,7 @@ TEST_FLAGS := -Xswiftc -load-plugin-library -Xswiftc $(TESTING_PLUGIN)
 endif
 
 .PHONY: all build app run test snapshots icon install uninstall clean \
-	mochirun-app mochirun-run mochirun-snapshots mochirun-icon
+	mochirun-app mochirun-run mochirun-snapshots mochirun-icon privacy-check
 
 all: app
 
@@ -29,6 +35,7 @@ app: build icon
 	@rm -rf "$(APP_BUNDLE)"
 	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
 	@cp "$(BIN_DIR)/$(APP_NAME)" "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
+	@$(STRIP) "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
 	@cp Resources/Info.plist "$(APP_BUNDLE)/Contents/Info.plist"
 	@cp "$(ICON)" "$(APP_BUNDLE)/Contents/Resources/AppIcon.icns"
 	@codesign --force --sign - "$(APP_BUNDLE)"
@@ -52,6 +59,7 @@ mochirun-app: build mochirun-icon
 	@rm -rf "$(GAME_BUNDLE)"
 	@mkdir -p "$(GAME_BUNDLE)/Contents/MacOS" "$(GAME_BUNDLE)/Contents/Resources"
 	@cp "$(BIN_DIR)/$(GAME_NAME)" "$(GAME_BUNDLE)/Contents/MacOS/$(GAME_NAME)"
+	@$(STRIP) "$(GAME_BUNDLE)/Contents/MacOS/$(GAME_NAME)"
 	@cp "$(GAME_PLIST)" "$(GAME_BUNDLE)/Contents/Info.plist"
 	@cp "$(GAME_ICON)" "$(GAME_BUNDLE)/Contents/Resources/$(GAME_NAME).icns"
 	@codesign --force --sign - "$(GAME_BUNDLE)"
@@ -67,6 +75,24 @@ mochirun-icon: build
 	@"$(BIN_DIR)/$(GAME_NAME)" --icons build/MochiRun.iconset
 	@iconutil -c icns build/MochiRun.iconset -o "$(GAME_ICON)"
 	@echo "Built $(GAME_ICON)"
+
+privacy-check:
+	@found=0; \
+	for f in "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)" \
+		"$(GAME_BUNDLE)/Contents/MacOS/$(GAME_NAME)"; do \
+		if [ -f "$$f" ]; then \
+			found=1; \
+			if LC_ALL=C grep -a -qE '/Users/|/home/' "$$f"; then \
+				echo "error: $$f contains a local filesystem path"; \
+				exit 1; \
+			fi; \
+		fi; \
+	done; \
+	[ "$$found" -eq 1 ] || { \
+		echo "error: no app bundles found; run make app or make mochirun-app first"; \
+		exit 1; \
+	}
+	@echo "Privacy check passed: no local filesystem paths in app bundles"
 
 install: app
 	@mkdir -p "$(HOME)/Applications"
