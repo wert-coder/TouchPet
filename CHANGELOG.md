@@ -17,9 +17,11 @@ version lines and release tags.
   and MochiRun 0.1.0–0.1.4 archives were repackaged from the same binaries
   with the debug map removed; versions and behaviour are unchanged.
 
-- **Documentation no longer identifies the build machine.** Performance notes
-  and issue templates describe the reference as an Apple silicon Mac instead
-  of a specific model and OS build.
+- **Documentation and public metadata no longer identify the build machine.**
+  Performance notes and issue templates describe the reference as an Apple
+  silicon Mac instead of a specific model and OS build. The public history,
+  tags, release notes, and issue metadata were rewritten to remove the old
+  references.
 
 ### Added
 
