@@ -255,6 +255,12 @@ The bundle targets strip Swift's debug map before signing so release binaries
 do not carry the builder's absolute object-file paths. `make privacy-check`
 verifies the built executables, and CI runs it after both bundles are built.
 
+Keep device fingerprints out of the repository and public metadata. Do not
+record the build machine's model identifier, exact OS version or build,
+hostname, serial number, hardware UUID, or local paths in docs, comments,
+screenshots, issues, release notes, or commit messages. Describe reference
+hardware generically, such as "Apple silicon Mac".
+
 ---
 
 ## License

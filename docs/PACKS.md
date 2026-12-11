@@ -103,8 +103,8 @@ in `PetCatalog`. Adding a palette swap alone would not count as a companion.
 ## Performance
 
 Measured with the release build at 620 × 30, sitting pose, 600 frames per
-sample, on the reference Apple silicon Mac. These are
-renderer times only, not total app CPU.
+sample, on the reference Apple silicon Mac. These are renderer times only,
+not total app CPU.
 
 | Pack | Render time |
 | --- | --- |

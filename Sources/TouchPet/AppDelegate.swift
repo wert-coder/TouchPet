@@ -13,10 +13,10 @@ extension NSTouchBarItem.Identifier {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private let logger = Logger(subsystem: TouchPetInfo.subsystem, category: "app")
 
-    /// The usable app region on a 13-inch MacBook Pro with the Control Strip
-    /// visible is 621 pt (measured on Touch Bar hardware). The stage is
-    /// one point narrower so it never clips. `TOUCHPET_STAGE_WIDTH` overrides
-    /// this for measuring other Touch Bar layouts.
+    /// The usable app region on a Touch Bar MacBook Pro with the Control Strip
+    /// visible is 621 pt (measured on Touch Bar hardware). The stage is one
+    /// point narrower so it never clips. `TOUCHPET_STAGE_WIDTH` overrides this
+    /// for measuring other Touch Bar layouts.
     private let stageWidth: CGFloat = {
         if let override = ProcessInfo.processInfo.environment["TOUCHPET_STAGE_WIDTH"],
            let value = Double(override),
